@@ -19,9 +19,10 @@ jobs:
       - name: Run zero-float exact-Z verifier (stdlib only)
         run: python3 -u verify_komlos_exact.py
 
-      - name: Install test dependencies and run adversarial pytest
+      - name: Install test dependencies and run independent mpmath.iv verifier + adversarial pytest
         run: |
           pip install --quiet pytest numpy scipy mpmath
+          python3 -u verify_komlos_mpmath_iv.py
           pytest -v tests/test_komlos_certificate.py
 
       - name: Install Lean 4.36.0 via elan and build + axiom-audit

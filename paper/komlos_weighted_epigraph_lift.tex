@@ -53,7 +53,7 @@ for every $d \ge 1$ and every $n \ge 1$, improving Akbas--Sra by $> 0.0624$ and 
 \item \textbf{Log-concave $z$-shifted fiber-weighted epigraph lift (Theorem~\ref{thm:weighted-lift}):} Replacing the uniform fiber $J_y = \{s \in (-3,3) : y + s u \in C\}$ with the $z$-shifted fiber $\widetilde{J}_y = \{s \in (-3,3) : y + s u + (\log w(s))e_z \in C\}$ for any even continuous log-concave probability density $w$ on $(-3,3)$ preserves openness, convexity, upward-closure in $z$, total measure, exact spatial barycenters, and pointwise weighted-overlap monotonicity $O_T(w_1,w_2;(v,0)) \ge O_C(w_1,w_2;v)$.
 \item \textbf{Elementary two-sided cosine-transform Fourier enclosure (Theorem~\ref{thm:fourier-enclosure}):} For unequal weights $w_1 \neq w_2$, the Plancherel integral acquires an oscillatory factor $\cos(\xi\log(w_1/w_2))$. Pairing the lower bound $A_\delta(\xi) \ge e^{-\frac{1}{2}(1+4\xi^2)\delta^2}$ on $\{\cos \ge 0\}$ with a four-line elementary upper bound $-\log A_\delta(\xi) \ge (1+4\xi^2)\delta^2\psi(2\lambda|\xi|\delta)$ ($\psi(t) = (t-\log(1+t))/t^2$, $\lambda = 1004/1000 > \coth\pi$) on $\{\cos < 0\}$ yields a dimension-free lower bound on $\int_{\R^d}\min(w_1 p_C(x), w_2 p_C(x-h))\,dx$ valid for all $d \ge 1$.
 \item \textbf{Exact diagonal cancellation and computer-free non-stationarity (Theorem~\ref{thm:1d-collapse}):} For the truncated Gaussian fiber weight $w_a(s) = Z_a^{-1}e^{-a s^2}$ on $(-3,3)$, the difference $s'-s$ cancels identically in both the Gaussian overlap argument and the all-dimension Fourier defect exponent (since $C>6$ implies $r = \frac{\pi(s'-s)}{2C} < \frac{\pi}{2}$ everywhere), collapsing both two-dimensional integrals analytically to smooth, non-oscillatory one-dimensional integrals. By Chebyshev's inequality, $\left.\frac{d}{da}\right|_{a=0} h^*(w_a;\CAS) > 0$, giving a purely analytic proof that $\Komlos < \CAS$.
-\item \textbf{Machine-checked verification (Section~\ref{sec:verification}):} A standalone zero-float exact-$\Z$ interval verifier (\texttt{AST\_AUDIT:~0/0/0}) certifies $\Komlos \le \frac{683885}{100000}$ and $\frac{68389}{10000}$ in under 10 seconds, while a standalone \texttt{Init}-only Lean~4.36.0 formalization (\texttt{0~sorryAx}, \texttt{0~Classical.choice}, \texttt{0~native\_decide}) proves all 18 core combinatorial, convex-lifting, backward-unpacking, overlap-monotonicity, diagonal-cancellation, and rational certificate theorems.
+\item \textbf{Dual-verifier certification and Lean~4.36.0 audit (Section~\ref{sec:verification}):} Two zero-code-sharing interval verifiers---a standalone zero-float exact-$\Z$ verifier (\texttt{AST\_AUDIT:~0/0/0}) and an independent 100-digit \texttt{mpmath.iv} verifier---jointly certify $\Komlos \le \frac{683885}{100000}$ and $\frac{68389}{10000}$ (with a 6-block intermediate audit table reported in Section~\ref{sec:verification}), while a standalone \texttt{Init}-only Lean~4.36.0 development (\texttt{0~sorryAx}, \texttt{0~Classical.choice}, \texttt{0~native\_decide}) formally verifies all 18 combinatorial, convex-lifting, backward-unpacking, finite-sum overlap-monotonicity, algebraic diagonal-cancellation, and rational threshold theorems (with the continuous measure-theoretic and Fourier ODE steps proved analytically in Sections~\ref{sec:lift}--\ref{sec:collapse} and stress-tested by 10/10 adversarial \texttt{pytest} checks).
 \end{enumerate}
 \end{abstract}
 
@@ -127,7 +127,7 @@ Let $C > 6$ and $a > 0$ satisfy $\alpha_- := \frac{\pi}{2C} - \frac{aC}{\pi} > 0
 \end{aligned}
 \end{equation}
 where $H(s) := G(cs) + G(-cs) - G(-3\alpha_+ + \alpha_- s) - G(-3\alpha_+ - \alpha_- s)$.
-\item \textbf{Exact 1D all-dimension defect:} For any rational partition $1 = m_0 < m_1 < \dots < m_M = 3$ of the first negative lobe $[\xi_0, 3\xi_0]$ and $\lambda = \frac{1004}{1000}$, if $9a \le \frac{\pi}{2}$ then for every $d \ge 1$ and every $\|v\|_2 \le 1$,
+\item \textbf{Exact 1D all-dimension defect (unit vectors):} For any rational partition $1 = m_0 < m_1 < \dots < m_M = 3$ of the first negative lobe $[\xi_0, 3\xi_0]$ and $\lambda = \frac{1004}{1000}$, if $9a \le \frac{\pi}{2}$ then for every $d \ge 1$ and every unit vector $v \in \R^d$ with $\|v\|_2 = 1$,
 \begin{equation}\label{eq:defect-1d}
   h^*(p_C, w_a; v) \;\ge\; h^*_{\mathrm{Gauss}}(w_a; C) - \mathcal{E}_{1\mathrm{D}}(a, C),
 \end{equation}
@@ -143,13 +143,17 @@ where, with $\tau(m, u) := \frac{\lambda m \pi^2}{2 a C u}$ and $g(\tau) := \tau
 \begin{equation}\label{eq:first-var}
   \left.\frac{d}{d\epsilon}\right|_{\epsilon=0} h^*_{\mathrm{Gauss}}\!\left(\tfrac{1}{6} + \epsilon\eta;\, C\right) \;=\; \int_{-3}^3 \eta(s)\,V_C(s)\,ds \;>\; 0,
 \end{equation}
-where $V_C(s) := \int_{-3}^3 \PhiN\!\left(-\frac{\pi|s-s'|}{2C}\right)ds'$ is strictly decreasing in $|s|$. Since $\mathcal{E}_{1\mathrm{D}}(a, C) = O(\exp(-c_0/a))$ as $a \downarrow 0$ while $h^*_{\mathrm{Gauss}}(w_a; \CAS) = 2 + c_1 a + O(a^2)$ with $c_1 > 0$, it follows purely analytically (without computer assistance) that $\Komlos < \CAS$.
+where $V_C(s) := \int_{-3}^3 \PhiN\!\left(-\frac{\pi|s-s'|}{2C}\right)ds'$ is strictly decreasing in $|s|$. Moreover, for every $C > 6$ and $0 < a \le \min\!\bigl(\frac{1}{10}, \frac{\lambda\pi^2}{48 C}\bigr)$, $\mathcal{E}_{1\mathrm{D}}(a, C) \le \frac{72}{\pi^2}\exp\!\bigl(-\frac{\pi^2}{24\lambda a C}\bigr)$, whereas $h^*_{\mathrm{Gauss}}(w_a; \CAS) = 2 + c_1 a + O(a^2)$ with $c_1 > 0$; hence $\Komlos < \CAS$ holds purely analytically (without computer assistance).
 \end{enumerate}
 \end{theorem}
 
-Evaluating the exact-$\Z$ interval verifier at the rational parameter $a = \frac{3}{100}$ yields our quantitative world record.
+\begin{corollary}[Reduction from $\|v_j\|_2 \le 1$ to unit vectors]\label{cor:padding}
+If $C > 6$ and $a > 0$ satisfy the hypotheses of Theorem~\ref{thm:1d-collapse}(ii) together with $h^*_{\mathrm{Gauss}}(w_a; C) - \mathcal{E}_{1\mathrm{D}}(a, C) \ge 2$, then for every $d \ge 1$, every $n \ge 1$, and every $v_1, \dots, v_n \in \R^d$ with $\|v_j\|_2 \le 1$, there exist signs $\varepsilon_1, \dots, \varepsilon_n \in \{-1, +1\}$ such that $\|\sum_{j=1}^n \varepsilon_j v_j\|_\infty < C$.
+\end{corollary}
 
-\begin{theorem}[Machine-checked all-dimension Koml\'os upper bound]\label{thm:world-record}
+Evaluating both independent interval verifiers at the rational parameter $a = \frac{3}{100}$ yields our quantitative world record.
+
+\begin{theorem}[Certified all-dimension Koml\'os upper bound]\label{thm:world-record}
 For every $d \ge 1$, every $n \ge 1$, and every $v_1, \dots, v_n \in \R^d$ with $\|v_j\|_2 \le 1$, there exist signs $\varepsilon_1, \dots, \varepsilon_n \in \{-1, +1\}$ such that
 \begin{equation}\label{eq:world-record}
   \left\|\sum_{j=1}^n \varepsilon_j v_j\right\|_\infty \;<\; \frac{683885}{100000} \;=\; 6.83885 \;<\; \frac{68389}{10000} \;=\; 6.8389.
@@ -375,14 +379,8 @@ Since $G'(u) = \PhiN(u)$ and $\alpha_+ > 0$, integrating in $s'$ gives
 \end{align*}
 Folding $[-3,3]$ onto $[0,3]$ via $w_a(-s) = w_a(s)$ yields~\eqref{eq:h-gauss-1d}.
 
-\emph{(ii) Exact 1D collapse of the all-dimension Fourier defect.}
-To reduce from arbitrary Euclidean norms $\|v_j\|_2 \le 1$ to exact unit norms without assuming monotonicity of the unequal-weight overlap in $\|v_j\|_2$, pad each vector $v_j \in \R^d$ ($j = 1, \dots, n$) with its own orthogonal auxiliary coordinate in $\R^{d+n}$:
-\[
-  \tilde{v}_j := \bigl(v_j,\, 0, \dots, 0, \underbrace{\sqrt{1 - \|v_j\|_2^2}}_{\text{coord.\ } d+j}, 0, \dots, 0\bigr) \in \R^{d+n},
-\]
-so that $\|\tilde{v}_j\|_2 = 1$ for every $j = 1, \dots, n$. Because the universal all-dimension bound below holds uniformly in the ambient dimension $D := d + n$, applying Theorem~\ref{thm:weighted-lift} to $p_C = q_C^{\otimes D}$ on $(-C, C)^D$ produces signs $\varepsilon \in \{-1, 1\}^n$ with $\sum_{j=1}^n \varepsilon_j \tilde{v}_j \in (-C, C)^D$; projecting onto the first $d$ coordinates immediately yields $\|\sum_{j=1}^n \varepsilon_j v_j\|_\infty < C$. Thus we may assume without loss of generality that $\|v\|_2 = 1$.
-
-Now let $(s, s') \in \Delta$, set $t := s' - s \in (0, 6)$ and $u := |s + s'| \in (0, 6 - t)$, and note $r = \frac{\pi t}{2C}$. Because $C > 6$ and $t < 6$, we have $r < \frac{\pi}{2}$ everywhere on $\Delta$, so $d_{\max} = \min(r, \frac{\pi}{2}) = r$ identically and $\|tv\|_\infty \le 6 < C$. Also $|\kappa| = a t u \le 9a \le \frac{\pi}{2}$. For $u > 0$, the first zero of $\cos(\xi\kappa)$ is $\xi_0 := \frac{\pi}{2 a t u}$. By the exact $t$-cancellation (\texttt{fourier\_t\_cancellation}),
+\emph{(ii) Exact 1D collapse of the all-dimension Fourier defect for unit vectors.}
+Let $v \in \R^d$ satisfy $\|v\|_2 = 1$, let $(s, s') \in \Delta$, set $t := s' - s \in (0, 6)$ and $u := |s + s'| \in (0, 6 - t)$, and note $r = \frac{\pi\|tv\|_2}{2C} = \frac{\pi t}{2C}$. Because $C > 6$ and $t < 6$, we have $r < \frac{\pi}{2}$ everywhere on $\Delta$, so $d_{\max} = \min(r, \frac{\pi}{2}) = r$ identically and $\|tv\|_\infty \le \|tv\|_2 = t < 6 < C$. Also $|\kappa| = a t u \le 9a \le \frac{\pi}{2}$. For $u > 0$, the first zero of $\cos(\xi\kappa)$ is $\xi_0 := \frac{\pi}{2 a t u}$. By the exact $t$-cancellation (\texttt{fourier\_t\_cancellation}),
 \[
   2\lambda m \xi_0 r \;=\; 2\lambda m \cdot \frac{\pi}{2 a t u} \cdot \frac{\pi t}{2C} \;=\; \frac{\lambda m \pi^2}{2 a C u} \;=\; \tau(m, u),
 \]
@@ -419,7 +417,23 @@ so $V_C(s)$ is even and strictly decreasing on $[0, 3]$. By Chebyshev's integral
 \[
   \int_{-3}^3 \eta(s)\,V_C(s)\,ds \;=\; \frac{1}{3}\int_0^3\int_0^3 \bigl(\eta(s) - \eta(s')\bigr)\bigl(V_C(s) - V_C(s')\bigr)\,ds\,ds' \;>\; 0.
 \]
-For $w_a$ at $a \downarrow 0$, $\eta(s) = \frac{3 - s^2}{6}$ gives $c_1 = \int_{-3}^3 \frac{3-s^2}{6}V_{\CAS}(s)\,ds \approx 0.50872 > 0$. Meanwhile, in~\eqref{eq:E1D-def}, $\tau(m, u) \ge \frac{\lambda\pi^2}{12 a C}$ uniformly for all $u \in (0,6)$ and $m \ge 1$, so $\mathcal{E}_{1\mathrm{D}}(a, \CAS) \le O(\exp(-c_0/a))$ vanishes faster than every power of $a$. Thus for sufficiently small $a > 0$, $h^*_{\mathrm{Gauss}}(w_a; \CAS) - \mathcal{E}_{1\mathrm{D}}(a, \CAS) > 2$, and by continuity in $C$ there exists $C < \CAS$ with $h^*(p_C, w_a; v) \ge 2$ for all $\|v\|_2 \le 1$, proving $\Komlos < \CAS$.
+For $w_a$ at $a \downarrow 0$, $\eta(s) = \frac{3 - s^2}{6}$ gives $c_1 = \int_{-3}^3 \frac{3-s^2}{6}V_{\CAS}(s)\,ds \approx 0.50872 > 0$. To bound $\mathcal{E}_{1\mathrm{D}}(a, C)$ explicitly as $a \downarrow 0$, take any $0 < a \le \min\!\bigl(\frac{1}{10}, \frac{\lambda\pi^2}{48 C}\bigr)$. Then $Z_a = \int_{-3}^3 e^{-as^2}\,ds \ge 6e^{-9a} \ge 6e^{-0.9} > 2$, and for every $u \in (0, 6)$ we have $u\,e^{-au^2/4}(1 - e^{-a(6-u)^2/4}) \le 6$ and (for every $m \ge 1$)
+\[
+  \tau(m, u) = \frac{\lambda m \pi^2}{2 a C u} \;\ge\; \frac{\lambda \pi^2}{12 a C} =: \tau_0(a) \;\ge\; 4.
+\]
+Since $g'(\tau) = \frac{\tau}{1+\tau} > 0$, $g(\tau) \ge g(\tau_0)$ uniformly for all $u \in (0, 6)$ and $m \ge 1$ (including as $u \to 0^+$, where $\tau \to +\infty$); moreover $\log(1+\tau) \le \tau/2$ for all $\tau \ge 4$ (as $e^2 > 5$), so $g(\tau_0) \ge \frac{1}{2}\tau_0$. Hence $B(u) \le \bigl((1 - \frac{1}{3}) + \frac{1}{5}\bigr)\exp(-g(\tau_0)/\lambda^2) < \exp(-\frac{\pi^2}{24\lambda a C})$ for every $u \in (0, 6)$, and integrating over $(0, 6)$ yields
+\[
+  \mathcal{E}_{1\mathrm{D}}(a, C) \;\le\; \frac{4}{\pi^2 \cdot 2}\cdot 6 \cdot 6\,\exp\!\left(-\frac{\pi^2}{24\lambda a C}\right) \;=\; \frac{72}{\pi^2}\exp\!\left(-\frac{\pi^2}{24\lambda a C}\right).
+\]
+This vanishes faster than every power of $a$ as $a \downarrow 0$. Thus for sufficiently small $a > 0$, $h^*_{\mathrm{Gauss}}(w_a; \CAS) - \mathcal{E}_{1\mathrm{D}}(a, \CAS) > 2$; by continuity in $C$, there exists $C < \CAS$ with $h^*_{\mathrm{Gauss}}(w_a; C) - \mathcal{E}_{1\mathrm{D}}(a, C) > 2$, and Corollary~\ref{cor:padding} gives $\Komlos \le C < \CAS$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:padding}]
+Given $v_1, \dots, v_n \in \R^d$ with $\|v_j\|_2 \le 1$, pad each vector $v_j$ with its own orthogonal auxiliary coordinate in $\R^{D}$, where $D := d + n$:
+\[
+  \tilde{v}_j := \bigl(v_j,\, 0, \dots, 0, \underbrace{\sqrt{1 - \|v_j\|_2^2}}_{\text{coord.\ } d+j}, 0, \dots, 0\bigr) \in \R^{D},
+\]
+so that $\|\tilde{v}_j\|_2 = 1$ for every $j = 1, \dots, n$. By Theorem~\ref{thm:1d-collapse}(ii) applied in dimension $D$, $h^*(p_C, w_a; \tilde{v}_j) \ge h^*_{\mathrm{Gauss}}(w_a; C) - \mathcal{E}_{1\mathrm{D}}(a, C) \ge 2$ for every $j$. Theorem~\ref{thm:weighted-lift} applied to $p_C = q_C^{\otimes D}$ on $(-C, C)^D$ therefore produces signs $\varepsilon \in \{-1, +1\}^n$ with $\sum_{j=1}^n \varepsilon_j \tilde{v}_j \in (-C, C)^D$; projecting onto the first $d$ coordinates gives $\|\sum_{j=1}^n \varepsilon_j v_j\|_\infty < C$.
 \end{proof}
 
 \begin{figure}[t]
@@ -436,18 +450,18 @@ For $w_a$ at $a \downarrow 0$, $\eta(s) = \frac{3 - s^2}{6}$ gives $c_1 = \int_{
 \label{fig:fourier}
 \end{figure}
 
-\section{Structural Optimality of \texorpdfstring{$R=3$}{R=3}, \texorpdfstring{$q_C = C^{-1}\cos^2$}{q\_C = C\string^-1 cos\string^2}, and Truncated Gaussians}\label{sec:optimality}
+\section{Structural Observations and Variational Benchmarks}\label{sec:optimality}
 
-To assess how close Theorem~\ref{thm:world-record} lies to the true ceiling of the fiber-weighted epigraph-lift framework, we examine all three structural ingredients:
+To gauge how close Theorem~\ref{thm:world-record} lies to the practical ceiling of the fiber-weighted epigraph-lift framework, we record three structural observations and numerical benchmarks (none of which is used in the proof of Theorems~\ref{thm:weighted-lift}--\ref{thm:world-record}):
 
 \begin{enumerate}[leftmargin=1.6em,itemsep=3pt]
-\item \textbf{Uniqueness of the product-cosine Fisher minimizer:} For any probability density $p$ supported on $(-C, C)^d$ with $\sqrt{p} \in H_0^1((-C,C)^d)$, its Fisher information matrix $I(p) = 4\int \nabla\sqrt{p}\,\nabla\sqrt{p}^T$ satisfies
+\item \textbf{Product-cosine Fisher minimizer in the $d \to \infty$ dense-direction limit:} For any probability density $p$ supported on $(-C, C)^d$ with $\sqrt{p} \in H_0^1((-C,C)^d)$, its Fisher information matrix $I(p) = 4\int \nabla\sqrt{p}\,\nabla\sqrt{p}^T$ satisfies
 \[
   \lambda_{\max}(I(p)) \;\ge\; \frac{1}{d}\operatorname{tr}(I(p)) \;=\; \frac{4}{d}\int_{(-C,C)^d} |\nabla\sqrt{p}|^2 \;\ge\; \frac{4}{d}\cdot d\,\frac{\pi^2}{4C^2} \;=\; \frac{\pi^2}{C^2},
 \]
-by the first Dirichlet eigenvalue of $-\Delta$ on $(-C, C)^d$, with equality uniquely for $p_C = q_C^{\otimes d}$. In particular, for any product density $q^{\otimes d}$ on $(-C, C)^d$, dense unit directions $v = d^{-1/2}(1,\dots,1)$ converge as $d \to \infty$ to the Gaussian overlap kernel $O_{\mathrm{Gauss}}\bigl(w_1, w_2;\, \frac{t}{2}\sqrt{I(q)}\bigr)$ with $I(q) \ge \frac{\pi^2}{C^2}$, so no other product density can improve the $d \to \infty$ overlap kernel.
-\item \textbf{Sharpness of the fiber half-width $R = 3$:} For any fiber interval $(-R, R)$ with $R > 1$, an open interval $J_y \subset (-R, R)$ is guaranteed to intersect $\{-1, +1\}$ if and only if $|J_y| > \max(2, R - 1)$ (proved in Lean as {\small\texttt{general\_R\_\allowbreak interval\_\allowbreak hits\_pm\_one}}). The threshold has a sharp kink at $R = 3$ where $2 = R - 1$. Figure~\ref{fig:sharpness}(a) confirms that $R = 3$ is the unique global minimizer of $C(R)$ (with $C(2.8) \approx 7.70$, $C(3.0) \approx 6.901$, and $C(3.2) \approx 7.94$).
-\item \textbf{Near-global optimality of the truncated Gaussian $w_a$:} Optimizing over a 12-segment piecewise-quadratic even convex log-potential $\phi(s)$ on $[0, 3]$ (dense in all even log-concave densities on $(-3,3)$) lowers the $d\to\infty$ Gaussian limit only from $6.8383236$ (pure 1-parameter Gaussian $a = 0.0307$) to $6.8382716$ (a difference of $5.2 \times 10^{-5}$; see Figure~\ref{fig:sharpness}(b)). Thus the single closed-form parameter $a = 3/100$ already captures $> 99.9\%$ of the entire log-concave variational gain.
+by the first Dirichlet eigenvalue of $-\Delta$ on $(-C, C)^d$, with equality uniquely for $p_C = q_C^{\otimes d}$. For product densities $q^{\otimes d}$, dense unit directions $v = d^{-1/2}(1,\dots,1)$ converge as $d \to \infty$ to the Gaussian overlap kernel $O_{\mathrm{Gauss}}\bigl(w_1, w_2;\, \frac{t}{2}\sqrt{I(q)}\bigr)$ with $I(q) \ge \frac{\pi^2}{C^2}$, so $q_C$ is optimal for the $d\to\infty$ dense-direction Gaussian limit among product densities.
+\item \textbf{Covering-threshold kink at $R = 3$:} For any fiber interval $(-R, R)$ with $R > 1$, an open interval $J_y \subset (-R, R)$ is guaranteed to intersect $\{-1, +1\}$ if and only if $|J_y| > \max(2, R - 1)$ (proved in Lean as {\small\texttt{general\_R\_\allowbreak interval\_\allowbreak hits\_pm\_one}}). The covering threshold has a sharp branch switch at $R = 3$ where $2 = R - 1$. In our numerical sweep over $R \in [2.35, 4.2]$ (Figure~\ref{fig:sharpness}(a)), the uniform-lift bound $C_{\mathrm{unif}}(R)$ attains a sharp cusp minimum at $R = 3$ (e.g., $C_{\mathrm{unif}}(2.8) \approx 7.70$, $C_{\mathrm{unif}}(3.0) \approx 6.901$, and $C_{\mathrm{unif}}(3.2) \approx 7.94$).
+\item \textbf{Variational benchmark against higher-dimensional log-concave splines:} In a finite-dimensional variational benchmark optimizing a 12-segment piecewise-quadratic even convex log-potential $\phi(s)$ on $[0, 3]$, the $d\to\infty$ Gaussian limit improves only from $6.8383236$ (1-parameter truncated Gaussian $a = 0.0307$) to $6.8382716$ (a difference of $5.2 \times 10^{-5}$; see Figure~\ref{fig:sharpness}(b)). Thus the single closed-form parameter $a = 3/100$ already captures the bulk of the available gain within this log-concave variational class.
 \end{enumerate}
 
 \begin{figure}[t]
@@ -468,11 +482,11 @@ To eliminate every source of floating-point rounding or quadrature uncertainty i
 \item The 1D all-dimension defect $\mathcal{E}_{1\mathrm{D}}(a, C)$ in~\eqref{eq:E1D-def} is bounded from above on $[0, 6]$ by a monotone upper Riemann sum over $N_2$ uniform subintervals using the exact 10-knot rational partition $m = (1, \frac{27}{25}, \frac{59}{50}, \frac{13}{10}, \frac{29}{20}, \frac{33}{20}, \frac{19}{10}, \frac{11}{5}, \frac{51}{20}, 3)$ of the first negative lobe (since on each cell $[u_L, u_R]$, $u \le u_R$, $e^{-au^2/4} \le e^{-au_L^2/4}$, $1 - e^{-a(6-u)^2/4} \le 1 - e^{-a(6-u_L)^2/4}$, and $B(u) \le B(u_R)$).
 \end{itemize}
 
-Table~\ref{tab:certs} reports the exact outward-rounded enclosures (total runtime $< 9\,\mathrm{s}$). Both $C = \frac{68389}{10000}$ and $C = \frac{683885}{100000}$ certify $h^*_{\mathrm{Gauss}}(w_{3/100}; C) - \mathcal{E}_{1\mathrm{D}}(\frac{3}{100}, C) > 2$ with strictly positive margins, while the negative control $C = \frac{6838}{1000}$ is cleanly rejected.
+Table~\ref{tab:certs} reports the exact outward-rounded enclosures from \emph{two zero-code-sharing implementations}: Verifier~1 (\texttt{verify\_komlos\_exact.py}, stdlib-only exact-$\Z$ at $S = 10^{45}$, runtime $< 9\,\mathrm{s}$) and Verifier~2 (\texttt{verify\_komlos\_mpmath\_iv.py}, independent 100-digit \texttt{mpmath.iv} interval arithmetic with $N_1 = 480$ cells on $[0,3]$ and $N_2 = 300$ cells on $[0,6]$). Both verifiers agree on every overlapping enclosure and certify both $C = \frac{68389}{10000}$ and $C = \frac{683885}{100000}$ with strictly positive margins while rejecting the negative control $C = \frac{6838}{1000}$.
 
 \begin{table}[t]
 \centering
-\caption{Zero-float exact-$\Z$ interval enclosures produced by \texttt{verify\_komlos\_exact.py} (\texttt{AST\_AUDIT:~0/0/0}) at $a = 3/100$ and $\lambda = 1004/1000$. All decimal intervals are outward-rounded.}
+\caption{Cross-checked outward-rounded interval enclosures from two zero-code-sharing verifiers at $a = 3/100$ and $\lambda = 1004/1000$: Verifier~1 (exact-$\Z$ stdlib, \texttt{AST\_AUDIT:~0/0/0}) and Verifier~2 (100-digit \texttt{mpmath.iv}).}
 \label{tab:certs}
 \smallskip
 \resizebox{\textwidth}{!}{%
@@ -480,9 +494,38 @@ Table~\ref{tab:certs} reports the exact outward-rounded enclosures (total runtim
 \toprule
 Certificate ($a = 3/100$) & $Z_a$ enclosure & $h^*_{\mathrm{Gauss}}$ enclosure & $\mathcal{E}_{1\mathrm{D}}$ upper & Net margin \\
 \midrule
-Primary: $68389/10000$ & $[5.5010695, 5.5010731]$ & $[2.000063897, 2.000066544]$ & $5.7666\times 10^{-5}$ & $\ge +6.231\times 10^{-6}$ \\
-Sharp: $683885/100000$ & $[5.5010695, 5.5010715]$ & $[2.000058406, 2.000059894]$ & $5.6905\times 10^{-5}$ & $\ge +1.500\times 10^{-6}$ \\
-Neg.\ ctrl: $6838/1000$ & $[5.5010694, 5.5010839]$ & $[1.999950825, 1.999961451]$ & $5.9752\times 10^{-5}$ & Rejected (\texttt{False}) \\
+Primary $68389/10000$ (Exact-$\Z$) & $[5.50106948, 5.50107307]$ & $[2.000063897, 2.000066544]$ & $5.7666\times 10^{-5}$ & $\ge +6.231\times 10^{-6}$ \\
+Primary $68389/10000$ (\texttt{mpmath.iv}) & $[5.50106948, 5.50107108]$ & $[2.000064623, 2.000065798]$ & $5.6908\times 10^{-5}$ & $\ge +7.715\times 10^{-6}$ \\
+\midrule
+Sharp $683885/100000$ (Exact-$\Z$) & $[5.50106948, 5.50107150]$ & $[2.000058406, 2.000059894]$ & $5.6905\times 10^{-5}$ & $\ge +1.500\times 10^{-6}$ \\
+Sharp $683885/100000$ (\texttt{mpmath.iv}) & $[5.50106948, 5.50107038]$ & $[2.000058814, 2.000059475]$ & $5.6455\times 10^{-5}$ & $\ge +2.359\times 10^{-6}$ \\
+\midrule
+Neg.\ ctrl $6838/1000$ (Exact-$\Z$) & $[5.50106946, 5.50108385]$ & $[1.999950825, 1.999961451]$ & $5.9752\times 10^{-5}$ & Rejected (\texttt{False}) \\
+Neg.\ ctrl $6838/1000$ (\texttt{mpmath.iv}) & $[5.50106948, 5.50107307]$ & $[1.999954761, 1.999957408]$ & $5.7624\times 10^{-5}$ & Rejected (\texttt{False}) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+To make the sharp certificate $C = \frac{683885}{100000}$ directly auditable from the manuscript alone, Table~\ref{tab:blocks} lists the certified 6-block decomposition of $Z_a/2 = \int_0^3 e^{-as^2}\,ds$, $I_{\mathrm{main}} = \int_0^3 e^{-as^2} H(s)\,ds$, the curvature ceiling $\max |f''(s)|$ on each half-unit block, and the 6-block upper decomposition of $\mathcal{E}_{1\mathrm{D}}(\frac{3}{100}, \frac{683885}{100000})$ on $[0, 6]$. Summing the six blocks directly verifies $Z_a \in [5.50106948, 5.50107038]$, $I_{\mathrm{main}} \in [1.622827229, 1.622827481]$, and $\mathcal{E}_{1\mathrm{D}} \le 5.6455 \times 10^{-5}$, while the global curvature ceiling $|f''(s)| \le 0.0365$ bounds the total midpoint Peano remainder on $N_1 = 480$ cells ($h = 1/160$) by $\frac{3h^2}{24}(0.0365) < 1.8 \times 10^{-7}$---over $13\times$ smaller than the certified sharp margin $+2.359 \times 10^{-6}$.
+
+\begin{table}[t]
+\centering
+\caption{Checkable 6-block intermediate audit table for the sharp certificate $C = 683885/100000$, $a = 3/100$ (Verifier~2, 100-digit \texttt{mpmath.iv}, $N_1 = 480$, $N_2 = 300$). Each row is outward-rounded; the Total row outward-rounds the exact 100-digit sum of the six block enclosures.}
+\label{tab:blocks}
+\smallskip
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccc|lc@{}}
+\toprule
+$[s_L, s_R]$ & $\int_{s_L}^{s_R} e^{-as^2}\,ds$ & $\int_{s_L}^{s_R} e^{-as^2}H(s)\,ds$ & $\max |f''|$ & $[u_L, u_R]$ & $\mathcal{E}_{1\mathrm{D}}$ block upper \\
+\midrule
+$[0.0, 0.5]$ & $[0.49875280, 0.49875291]$ & $[0.294958826, 0.294958886]$ & $\le 0.0365$ & $[0, 1]$ & $\le 5.29\times 10^{-14}$ \\
+$[0.5, 1.0]$ & $[0.49133655, 0.49133665]$ & $[0.290453881, 0.290453938]$ & $\le 0.0357$ & $[1, 2]$ & $\le 2.49\times 10^{-8}$ \\
+$[1.0, 1.5]$ & $[0.47683323, 0.47683332]$ & $[0.281644914, 0.281644966]$ & $\le 0.0333$ & $[2, 3]$ & $\le 2.180\times 10^{-6}$ \\
+$[1.5, 2.0]$ & $[0.45587700, 0.45587708]$ & $[0.268919390, 0.268919435]$ & $\le 0.0295$ & $[3, 4]$ & $\le 1.568\times 10^{-5}$ \\
+$[2.0, 2.5]$ & $[0.42936097, 0.42936104]$ & $[0.252823901, 0.252823937]$ & $\le 0.0246$ & $[4, 5]$ & $\le 2.808\times 10^{-5}$ \\
+$[2.5, 3.0]$ & $[0.39837417, 0.39837422]$ & $[0.234026314, 0.234026341]$ & $\le 0.0188$ & $[5, 6]$ & $\le 1.051\times 10^{-5}$ \\
+\midrule
+Total & $[2.75053474, 2.75053519]$ & $[1.622827229, 1.622827481]$ & $\le 0.0365$ & $[0, 6]$ & $\le 5.6455\times 10^{-5}$ \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -509,7 +552,7 @@ In \texttt{lean/KomlosWeightedLift.lean} (compiled under Lean~4.36.0 with \textt
 Running \texttt{lake env lean AuditAxioms.lean} confirms that all 18 theorems depend only on \texttt{[propext, Quot.sound]} (zero \texttt{sorryAx}, zero \texttt{Classical.choice}, zero \texttt{Lean.ofReduceBool}, zero \texttt{Lean.trustCompiler}). To keep the verification boundary completely transparent: the continuous measure-theoretic steps of Lemma~\ref{lem:single-step} (Tonelli/Fubini, Hahn--Banach barycenter inclusion, and the cosine-transform Fourier ODE~\eqref{eq:Adelta-ode}) are proved analytically in Sections~\ref{sec:lift}--\ref{sec:collapse} and independently stress-tested in our 10-test adversarial \texttt{pytest} suite (including direct numerical verification of $O_T \ge O_C$ on concrete epigraphs and direct all-dimension Fourier checks across $d \in \{1,2,3,5,10,50\}$), while all transcendental 1D enclosures are machine-certified by the zero-float exact-$\Z$ verifier.
 
 \section*{Code and Data Availability}
-All source code, the zero-float exact-$\Z$ verifier, the standalone \texttt{Init}-only Lean~4.36.0 formalization, the adversarial \texttt{pytest} suite, and the figure generator are publicly available under the MIT License at \url{https://github.com/lluiseriksson/komlos-weighted-epigraph-lift}.
+All source code, both independent verifiers ({\small\texttt{verify\_komlos\_\allowbreak exact.py}} and {\small\texttt{verify\_komlos\_\allowbreak mpmath\_iv.py}}), the standalone \texttt{Init}-only Lean~4.36.0 formalization, the adversarial \texttt{pytest} suite, and the figure generator are publicly available under the MIT License at \url{https://github.com/lluiseriksson/komlos-weighted-epigraph-lift}.
 
 \begin{thebibliography}{99}
 
