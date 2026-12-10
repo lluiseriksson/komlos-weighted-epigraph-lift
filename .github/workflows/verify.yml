@@ -1,0 +1,35 @@
+name: Verify Komlos C_24 Certificate and Lean 4.36.0 Formalization
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run zero-float exact-Z verifier (stdlib only)
+        run: python3 -u verify_komlos_exact.py
+
+      - name: Install test dependencies and run adversarial pytest
+        run: |
+          pip install --quiet pytest numpy scipy mpmath
+          pytest -v tests/test_komlos_certificate.py
+
+      - name: Install Lean 4.36.0 via elan and build + axiom-audit
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd lean
+          lake build KomlosWeightedLift
+          lake env lean AuditAxioms.lean
+          lake env lean AuditAxioms.lean | tee axioms.log
+          ! grep -E "sorryAx|Classical\.choice|Lean\.ofReduceBool|Lean\.trustCompiler" axioms.log

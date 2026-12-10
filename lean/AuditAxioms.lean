@@ -1,0 +1,20 @@
+import KomlosWeightedLift
+
+#print axioms KomlosWeightedLift.interval_length_gt_two_hits_pm_one
+#print axioms KomlosWeightedLift.sharp_intervals_miss_pm_one
+#print axioms KomlosWeightedLift.general_R_interval_hits_pm_one
+#print axioms KomlosWeightedLift.z_shifted_lift_midpoint_convex
+#print axioms KomlosWeightedLift.z_shifted_lift_upward_closed
+#print axioms KomlosWeightedLift.backward_sign_unpacking
+#print axioms KomlosWeightedLift.sum_min_le_min_sum
+#print axioms KomlosWeightedLift.gaussian_diagonal_cancellation_minus
+#print axioms KomlosWeightedLift.gaussian_diagonal_cancellation_plus
+#print axioms KomlosWeightedLift.gaussian_symmetry_involution
+#print axioms KomlosWeightedLift.fourier_t_cancellation
+#print axioms KomlosWeightedLift.chebyshev_pair_nonneg
+#print axioms KomlosWeightedLift.chebyshev_pair_pos
+#print axioms KomlosWeightedLift.chebyshev_two_point_identity
+#print axioms KomlosWeightedLift.coth_pi_equiv_exp_gt_501
+#print axioms KomlosWeightedLift.exp_two_pi_gt_501
+#print axioms KomlosWeightedLift.params_and_world_record_exact
+#print axioms KomlosWeightedLift.certified_margins_positive

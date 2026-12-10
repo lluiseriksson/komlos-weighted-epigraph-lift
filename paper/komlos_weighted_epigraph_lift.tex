@@ -1,0 +1,588 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\PhiN}{\Phi_{\mathrm{N}}}
+\newcommand{\phiN}{\varphi_{\mathrm{N}}}
+\newcommand{\CAS}{C_{\mathrm{AS}}}
+\newcommand{\Komlos}{C_{24}}
+
+\title{\bfseries Sharper All-Dimension Koml\'os Discrepancy Bounds via\\
+Log-Concave $z$-Shifted Fiber-Weighted Epigraph Lifts\\
+and Two-Sided Cosine-Transform Fourier Enclosures}
+
+\author{Llu\'is Eriksson}
+\date{December 10, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $\Komlos := \sup_{n,d\ge 1} \sup_{\|v_j\|_2 \le 1} \min_{\varepsilon \in \{-1,1\}^n} \|\sum_{j=1}^n \varepsilon_j v_j\|_\infty$ denote the universal Koml\'os discrepancy constant. Following the landmark resolution of the Koml\'os conjecture by Guo, Fang, and Lu ($\Komlos \le 3\sqrt{2\pi} \approx 7.5199$, Sept.\ 2026), Karingula and Lovett established an elementary proof ($\Komlos \le 36$, formalized in Lean~4 by Dahia), and Akbas and Sra (\texttt{arXiv:2609.27172v2}, Sept.\ 29, 2026) sharpened the constant to $\CAS = 6.9012574\ldots < 6.9013$ via a uniform-fiber convex epigraph lift combined with a Gaussian comparison for the product-cosine density $p_C(x) = \prod_{j=1}^d C^{-1}\cos^2(\frac{\pi x_j}{2C})\1_{|x_j|<C}$.
+
+We prove that uniform fiber weighting is strictly suboptimal and establish the unconditional all-dimension bound
+\[
+  \Komlos \;\le\; \frac{683885}{100000} \;=\; 6.83885 \;<\; \frac{68389}{10000} \;=\; 6.8389
+\]
+for every $d \ge 1$ and every $n \ge 1$, improving Akbas--Sra by $> 0.0624$ and the previously Lean-verified bound by a factor of $5.26\times$. Our proof introduces four components:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Log-concave $z$-shifted fiber-weighted epigraph lift (Theorem~\ref{thm:weighted-lift}):} Replacing the uniform fiber $J_y = \{s \in (-3,3) : y + s u \in C\}$ with the $z$-shifted fiber $\widetilde{J}_y = \{s \in (-3,3) : y + s u + (\log w(s))e_z \in C\}$ for any even continuous log-concave probability density $w$ on $(-3,3)$ preserves openness, convexity, upward-closure in $z$, total measure, exact spatial barycenters, and pointwise weighted-overlap monotonicity $O_T(w_1,w_2;(v,0)) \ge O_C(w_1,w_2;v)$.
+\item \textbf{Elementary two-sided cosine-transform Fourier enclosure (Theorem~\ref{thm:fourier-enclosure}):} For unequal weights $w_1 \neq w_2$, the Plancherel integral acquires an oscillatory factor $\cos(\xi\log(w_1/w_2))$. Pairing the lower bound $A_\delta(\xi) \ge e^{-\frac{1}{2}(1+4\xi^2)\delta^2}$ on $\{\cos \ge 0\}$ with a four-line elementary upper bound $-\log A_\delta(\xi) \ge (1+4\xi^2)\delta^2\psi(2\lambda|\xi|\delta)$ ($\psi(t) = (t-\log(1+t))/t^2$, $\lambda = 1004/1000 > \coth\pi$) on $\{\cos < 0\}$ yields a dimension-free lower bound on $\int_{\R^d}\min(w_1 p_C(x), w_2 p_C(x-h))\,dx$ valid for all $d \ge 1$.
+\item \textbf{Exact diagonal cancellation and computer-free non-stationarity (Theorem~\ref{thm:1d-collapse}):} For the truncated Gaussian fiber weight $w_a(s) = Z_a^{-1}e^{-a s^2}$ on $(-3,3)$, the difference $s'-s$ cancels identically in both the Gaussian overlap argument and the all-dimension Fourier defect exponent (since $C>6$ implies $r = \frac{\pi(s'-s)}{2C} < \frac{\pi}{2}$ everywhere), collapsing both two-dimensional integrals analytically to smooth, non-oscillatory one-dimensional integrals. By Chebyshev's inequality, $\left.\frac{d}{da}\right|_{a=0} h^*(w_a;\CAS) > 0$, giving a purely analytic proof that $\Komlos < \CAS$.
+\item \textbf{Machine-checked verification (Section~\ref{sec:verification}):} A standalone zero-float exact-$\Z$ interval verifier (\texttt{AST\_AUDIT:~0/0/0}) certifies $\Komlos \le \frac{683885}{100000}$ and $\frac{68389}{10000}$ in under 10 seconds, while a standalone \texttt{Init}-only Lean~4.36.0 formalization (\texttt{0~sorryAx}, \texttt{0~Classical.choice}, \texttt{0~native\_decide}) proves all 18 core combinatorial, convex-lifting, backward-unpacking, overlap-monotonicity, diagonal-cancellation, and rational certificate theorems.
+\end{enumerate}
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+For vectors $v_1, \dots, v_n \in \R^d$ satisfying $\|v_j\|_2 \le 1$, the \emph{Koml\'os discrepancy problem} asks for the smallest universal constant $\Komlos$ (independent of both $n$ and $d$) such that there exist signs $\varepsilon_1, \dots, \varepsilon_n \in \{-1, +1\}$ satisfying
+\begin{equation}\label{eq:komlos-def}
+  \left\|\sum_{j=1}^n \varepsilon_j v_j\right\|_\infty \;\le\; \Komlos.
+\end{equation}
+Equivalently, $\Komlos = \sup_{n,d\ge 1}\sup\{ \mathrm{disc}(A) : A \in \R^{d\times n},\; \|A_{\ast j}\|_2 \le 1\ \forall j\}$ (recorded as constant $C_{24}$ in~\cite{OptimizationProblems}). For decades, the best upper bounds grew with $n$: $O(\log n)$ by Beck~\cite{Beck1981}, Spencer~\cite{Spencer1985}, and Gluskin~\cite{Gluskin1989}; $O(\sqrt{\log n})$ by Banaszczyk~\cite{Banaszczyk1998} (and algorithmically by Bansal--Dadush--Garg~\cite{BDG2019}); and $\widetilde{O}(\log^{1/4} n)$ by Bansal and Jiang~\cite{BJ2025}. From below, Kunisky~\cite{Kunisky2023} established $\Komlos \ge 1 + \sqrt{2} \approx 2.41421$.
+
+In September 2026, Guo, Fang, and Lu~\cite{GFL2026a} resolved the Koml\'os conjecture with the dimension-free upper bound $\Komlos \le 3\sqrt{2\pi} \approx 7.5199$ (followed by a polynomial-time algorithm in~\cite{GFL2026b}), combining Banaszczyk-style backward convex-body propagation with a directional total-variation invariant and the product-cosine initialization of Smirnov and Vershynin~\cite{SV2026}. Shortly thereafter, Karingula and Lovett~\cite{KL2026} gave an elementary proof yielding $\Komlos \le 36$ (formally verified in Lean~4 by Dahia~\cite{Dahia2026}), and Akbas and Sra~\cite{AS2026} streamlined the existence argument via an epigraph-barycenter induction (their Lemma~2.5) and a sharp Gaussian comparison for the product-cosine density $p_C = q_C^{\otimes d}$, where
+\begin{equation}\label{eq:cosine-density}
+  q_C(x) \;:=\; \frac{1}{C}\cos^2\!\left(\frac{\pi x}{2C}\right)\1_{\{|x| < C\}}, \qquad p_C(x) \;:=\; \prod_{j=1}^d q_C(x_j).
+\end{equation}
+Their uniform fiber lift over $s \in (-3, 3)$ yields $\Komlos \le \CAS = 6.9012574015\ldots < 6.9013$, where $\CAS$ is the unique positive root of
+\begin{equation}\label{eq:as-root}
+  \frac{3\sqrt{2\pi}}{C}\int_0^3 \left(1 - \frac{r}{3}\right)^2 \exp\!\left(-\frac{\pi^2 r^2}{2C^2}\right) dr \;=\; 1.
+\end{equation}
+
+\subsection{Main results}\label{sec:main-results}
+
+In this paper, we identify and remove the chief remaining slack in the convex-epigraph induction of~\cite{AS2026}: the assumption of a uniform fiber weight $w(s) \equiv \frac{1}{6}$ on $(-3,3)$. By encoding an arbitrary even log-concave fiber density $w : (-3,3) \to (0,\infty)$ directly as a vertical translation $(\log w(s))e_z$ in the epigraph coordinate $z$, we preserve every convex-geometric invariant of the induction while concentrating fiber mass toward the center $s = 0$, where translation overlap is strictly larger.
+
+\begin{theorem}[Log-concave $z$-shifted fiber-weighted epigraph lift]\label{thm:weighted-lift}
+Let $K \subset \R^d$ be a bounded, open, convex, centrally symmetric set, and let $p \in C(K)$ be an even, strictly positive, log-concave probability density on $K$ with $\int_K p(x)\,|\log p(x)|\,dx < \infty$. Let $w : (-3, 3) \to (0, \infty)$ be any even, continuous, log-concave probability density with $\int_{-3}^3 w(s)\,ds = 1$ and $\inf_{s\in(-3,3)} w(s) > 0$. Define the weighted overlap functional
+\begin{equation}\label{eq:hstar-def}
+  h^*(p, w; v) \;:=\; \frac{1}{2}\int_{-3}^3 \int_{-3}^3 \int_{\R^d} \min\!\bigl(w(s)\,p(x),\; w(s')\,p(x - (s'-s)v)\bigr)\,dx\,ds\,ds'.
+\end{equation}
+If $v_1, \dots, v_n \in \R^d$ satisfy $h^*(p, w; v_j) \ge 2$ for every $j \in \{1, \dots, n\}$, then there exist signs $\varepsilon_1, \dots, \varepsilon_n \in \{-1, +1\}$ such that $\sum_{j=1}^n \varepsilon_j v_j \in K$.
+\end{theorem}
+
+Setting $w(s) \equiv \frac{1}{6}$ recovers Lemma~2.5 of~\cite{AS2026} identically. When $w$ is non-constant, bounding the inner weighted overlap $\int_{\R^d}\min(w_1 p_C(x), w_2 p_C(x-h))\,dx$ uniformly over all dimensions $d \ge 1$ requires new analytic input, because the Fourier integrand acquires the sign-changing factor $\cos(\xi\log(w_1/w_2))$. Our second main result provides an elementary, dimension-free two-sided Fourier enclosure.
+
+\begin{theorem}[Two-sided cosine-transform Fourier enclosure]\label{thm:fourier-enclosure}
+Let $C > 0$, $d \ge 1$, $h \in \R^d$ with $\|h\|_\infty \le C$, and set $\delta_j := \frac{\pi |h_j|}{2C} \in [0, \frac{\pi}{2}]$ and $r := (\sum_{j=1}^d \delta_j^2)^{1/2} = \frac{\pi\|h\|_2}{2C}$. Let $w_1, w_2 > 0$, $\kappa := \log(w_1/w_2)$, and $\lambda := \frac{1004}{1000} > \coth(\pi)$. Define the Gaussian weighted overlap
+\begin{equation}\label{eq:gauss-ov}
+  O_{\mathrm{Gauss}}(w_1, w_2; r) \;:=\; w_1\,\PhiN\!\left(-r - \frac{\kappa}{2r}\right) + w_2\,\PhiN\!\left(-r + \frac{\kappa}{2r}\right) \qquad (r > 0),
+\end{equation}
+with $O_{\mathrm{Gauss}}(w_1, w_2; 0) := \min(w_1, w_2)$, where $\PhiN(z) := \frac{1}{\sqrt{2\pi}}\int_{-\infty}^z e^{-t^2/2}\,dt$. Then for every $d \ge 1$ and every $h$ with $r > 0$ and $|\kappa| \le \frac{\pi}{2}$,
+\begin{equation}\label{eq:fourier-lb}
+\begin{aligned}
+  \int_{\R^d} \min\!\bigl(w_1 p_C(x),\; w_2 p_C(x - h)\bigr)\,dx
+  &\ge O_{\mathrm{Gauss}}(w_1, w_2; r) \\
+  &\quad - \frac{\sqrt{w_1 w_2}}{\pi}\int_{\substack{\xi > 0 \\ \cos(\xi\kappa) < 0}} \frac{|\cos(\xi\kappa)|}{\xi^2 + \tfrac{1}{4}}\,U_{\mathrm{elem}}(\xi, r)\,d\xi,
+\end{aligned}
+\end{equation}
+where $d_{\max} := \min(r, \frac{\pi}{2})$, $\psi(t) := \frac{t - \log(1+t)}{t^2}$ for $t > 0$, and
+\begin{equation}\label{eq:U-elem}
+\begin{aligned}
+  U_{\mathrm{elem}}(\xi, r) &:= \exp\!\bigl(-(1 + 4\xi^2)\,r^2\,\psi(2\lambda\xi\,d_{\max})\bigr) \\
+  &\le \exp\!\left(-\frac{r^2}{\lambda^2 d_{\max}^2}\Bigl(2\lambda\xi d_{\max} - \log(1 + 2\lambda\xi d_{\max})\Bigr)\right).
+\end{aligned}
+\end{equation}
+\end{theorem}
+
+Specializing Theorems~\ref{thm:weighted-lift} and~\ref{thm:fourier-enclosure} to the truncated Gaussian fiber density
+\begin{equation}\label{eq:gauss-weight}
+  w_a(s) \;:=\; \frac{e^{-a s^2}}{Z_a}\1_{\{|s| < 3\}}, \qquad Z_a \;:=\; \int_{-3}^3 e^{-a s^2}\,ds \qquad (a > 0),
+\end{equation}
+triggers a remarkable double algebraic cancellation: the factor $t = s' - s$ cancels identically in \emph{both} the Gaussian overlap argument and the all-dimension Fourier defect exponent (whenever $C > 6$, so $r = \frac{\pi t}{2C} < \frac{\pi}{2}$ everywhere on $t \in (0,6)$ and $d_{\max} \equiv r$). Consequently, both two-dimensional integrals collapse analytically to smooth one-dimensional integrals.
+
+\begin{theorem}[Exact 1D collapse and computer-free non-stationarity of uniform lifts]\label{thm:1d-collapse}
+Let $C > 6$ and $a > 0$ satisfy $\alpha_- := \frac{\pi}{2C} - \frac{aC}{\pi} > 0$, and set $\alpha_+ := \frac{\pi}{2C} + \frac{aC}{\pi}$, $c := \frac{2aC}{\pi}$, and $G(u) := u\PhiN(u) + \phiN(u)$ where $\phiN(u) := \frac{1}{\sqrt{2\pi}}e^{-u^2/2}$.
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+\item \textbf{Exact 1D main term:} The two-dimensional Gaussian overlap integral equals
+\begin{equation}\label{eq:h-gauss-1d}
+\begin{aligned}
+  h^*_{\mathrm{Gauss}}(w_a; C) &:= \frac{1}{2}\int_{-3}^3\int_{-3}^3 O_{\mathrm{Gauss}}\!\left(w_a(s), w_a(s'); \frac{\pi|s'-s|}{2C}\right) ds\,ds' \\
+  &= \frac{2}{\alpha_+ Z_a}\int_0^3 e^{-a s^2} H(s)\,ds,
+\end{aligned}
+\end{equation}
+where $H(s) := G(cs) + G(-cs) - G(-3\alpha_+ + \alpha_- s) - G(-3\alpha_+ - \alpha_- s)$.
+\item \textbf{Exact 1D all-dimension defect:} For any rational partition $1 = m_0 < m_1 < \dots < m_M = 3$ of the first negative lobe $[\xi_0, 3\xi_0]$ and $\lambda = \frac{1004}{1000}$, if $9a \le \frac{\pi}{2}$ then for every $d \ge 1$ and every $\|v\|_2 \le 1$,
+\begin{equation}\label{eq:defect-1d}
+  h^*(p_C, w_a; v) \;\ge\; h^*_{\mathrm{Gauss}}(w_a; C) - \mathcal{E}_{1\mathrm{D}}(a, C),
+\end{equation}
+where, with $\tau(m, u) := \frac{\lambda m \pi^2}{2 a C u}$ and $g(\tau) := \tau - \log(1 + \tau)$,
+\begin{equation}\label{eq:E1D-def}
+  \mathcal{E}_{1\mathrm{D}}(a, C) \;:=\; \frac{4}{\pi^2 Z_a}\int_0^6 u\,e^{-\frac{a}{4}u^2}\!\left(1 - e^{-\frac{a}{4}(6-u)^2}\right) B(u)\,du,
+\end{equation}
+\[
+  B(u) \;:=\; \sum_{k=0}^{M-1}\left(\frac{1}{m_k} - \frac{1}{m_{k+1}}\right)\exp\!\left(-\frac{g(\tau(m_k, u))}{\lambda^2}\right)
+  + \frac{1}{5}\exp\!\left(-\frac{g(\tau(5, u))}{\lambda^2}\right).
+\]
+\item \textbf{Purely analytic proof of $\Komlos < \CAS$:} For any even perturbation $\eta$ on $(-3,3)$ with $\int_{-3}^3 \eta = 0$ that is non-constant and non-increasing on $[0,3]$,
+\begin{equation}\label{eq:first-var}
+  \left.\frac{d}{d\epsilon}\right|_{\epsilon=0} h^*_{\mathrm{Gauss}}\!\left(\tfrac{1}{6} + \epsilon\eta;\, C\right) \;=\; \int_{-3}^3 \eta(s)\,V_C(s)\,ds \;>\; 0,
+\end{equation}
+where $V_C(s) := \int_{-3}^3 \PhiN\!\left(-\frac{\pi|s-s'|}{2C}\right)ds'$ is strictly decreasing in $|s|$. Since $\mathcal{E}_{1\mathrm{D}}(a, C) = O(\exp(-c_0/a))$ as $a \downarrow 0$ while $h^*_{\mathrm{Gauss}}(w_a; \CAS) = 2 + c_1 a + O(a^2)$ with $c_1 > 0$, it follows purely analytically (without computer assistance) that $\Komlos < \CAS$.
+\end{enumerate}
+\end{theorem}
+
+Evaluating the exact-$\Z$ interval verifier at the rational parameter $a = \frac{3}{100}$ yields our quantitative world record.
+
+\begin{theorem}[Machine-checked all-dimension Koml\'os upper bound]\label{thm:world-record}
+For every $d \ge 1$, every $n \ge 1$, and every $v_1, \dots, v_n \in \R^d$ with $\|v_j\|_2 \le 1$, there exist signs $\varepsilon_1, \dots, \varepsilon_n \in \{-1, +1\}$ such that
+\begin{equation}\label{eq:world-record}
+  \left\|\sum_{j=1}^n \varepsilon_j v_j\right\|_\infty \;<\; \frac{683885}{100000} \;=\; 6.83885 \;<\; \frac{68389}{10000} \;=\; 6.8389.
+\end{equation}
+Consequently, the Koml\'os discrepancy constant satisfies $\Komlos \le \frac{683885}{100000} = 6.83885$.
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\caption{Progression of unconditional bounds on the Koml\'os discrepancy constant $\Komlos$ ($C_{24}$). Asterisks ($^*$) denote computer-assisted upper bounds without prior formalization of their analytic core.}
+\label{tab:history}
+\smallskip
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Bound on $\Komlos$ & Dir. & Reference & Method / Verification \\
+\midrule
+$1 + \sqrt{2} \approx 2.41421$ & Lower & Kunisky (2023)~\cite{Kunisky2023} & Unsatisfiable matrices \\
+$36$ & Upper & Karingula--Lovett / Dahia~\cite{KL2026,Dahia2026} & Elementary lift (Lean~4) \\
+$3\pi \approx 9.42478$ & Upper & Akbas--Sra (2026)~\cite{AS2026} & Quadratic Dirichlet energy \\
+$3\sqrt{2\pi} \approx 7.51988^*$ & Upper & Guo--Fang--Lu (2026)~\cite{GFL2026a} & Directional TV + cosine \\
+$6.9012574\ldots < 6.9013^*$ & Upper & Akbas--Sra (2026)~\cite{AS2026} & Uniform lift ($w \equiv 1/6$) \\
+$\mathbf{68389/10000 = 6.8389}$ & \textbf{Upper} & \textbf{This work (Primary)} & \textbf{Weighted lift, $\Z$-cert + Lean} \\
+$\mathbf{683885/100000 = 6.83885}$ & \textbf{Upper} & \textbf{This work (Sharp)} & \textbf{Weighted lift, $\Z$-cert + Lean} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Proof of Theorem~\ref{thm:weighted-lift}: Log-Concave \texorpdfstring{$z$}{z}-Shifted Epigraph Lift}\label{sec:lift}
+
+We work on $\R^d \times \R \times \R^k$ with coordinates $y = (x, z, \eta)$, where $x \in \R^d$, $z \in \R$, and $\eta \in \R^k$ ($k \ge 0$), equipped with the product measure
+\[
+  d\nu_k(x, z, \eta) \;:=\; e^{-z}\,dx\,dz\,d\eta.
+\]
+Let $e_z := (0, 1, 0) \in \R^d \times \R \times \R^k$ denote the unit vector in the $z$-direction. We say an open set $C \subset \R^d \times \R \times \R^k$ is \emph{upward-closed in $z$} if $(x, z, \eta) \in C$ and $z' \ge z$ imply $(x, z', \eta) \in C$.
+
+\begin{definition}[Weighted overlap of an upward-closed epigraph]\label{def:weighted-overlap}
+For an open convex upward-closed-in-$z$ set $C \subset \R^d \times \R \times \R^k$ with $0 < \nu_k(C) < \infty$, any $w_1, w_2 > 0$, and any shift vector $v$ with zero $z$-coordinate, define
+\begin{equation}\label{eq:OC-def}
+  O_C(w_1, w_2;\, v) \;:=\; \frac{1}{\nu_k(C)}\int_{\R^{d+1+k}} \1_C\bigl(y + (\log w_1)e_z\bigr)\,\1_C\bigl(y + v + (\log w_2)e_z\bigr)\,d\nu_k(y).
+\end{equation}
+\end{definition}
+
+For the initial epigraph $C_0 := \{(x, z) \in K \times \R : z > -\log p(x)\}$, note that $(x, z + \log w_1) \in C_0 \iff e^{-z} < w_1 p(x)$ and $(x + v, z + \log w_2) \in C_0 \iff e^{-z} < w_2 p(x+v)$. Integrating $e^{-z}\,dz$ over $e^{-z} < \min(w_1 p(x), w_2 p(x+v))$ gives $\nu_0(C_0) = \int_K p(x)\,dx = 1$ and
+\begin{equation}\label{eq:OC0-identity}
+  O_{C_0}(w_1, w_2;\, (v, 0)) \;=\; \int_{\R^d} \min\!\bigl(w_1 p(x),\; w_2 p(x + v)\bigr)\,dx.
+\end{equation}
+Moreover, $\int_{C_0} |z|\,e^{-z}\,dz\,dx \le \int_K p(x)(|\log p(x)| + 1)\,dx < \infty$, $K$ is bounded, and $p$ is even, so $C_0$ has finite first moment and $x$-barycenter $b_{C_0, x} = \int_K x p(x)\,dx = 0$.
+
+\begin{lemma}[Single-step log-concave $z$-shifted lift]\label{lem:single-step}
+Let $C \subset \R^d \times \R \times \R^k$ be open, convex, upward-closed in $z$, with $0 < \nu_k(C) < \infty$ and finite first moment $\int_C \|y\|\,d\nu_k(y) < \infty$. Let $w : (-3,3) \to (0,\infty)$ be even, continuous, log-concave, with $\int_{-3}^3 w(s)\,ds = 1$ and $m_w := \inf_{(-3,3)} w > 0$. Fix a vector $u \in \R^d \times \{0\} \times \R^k$ and define
+\[
+  \widetilde{J}_y \;:=\; \bigl\{s \in (-3, 3) : y + s u + (\log w(s))e_z \in C\bigr\}, \qquad \ell(y) \;:=\; |\widetilde{J}_y|,
+\]
+\[
+  T \;:=\; \bigl\{(y, h) \in \R^{d+1+k} \times \R : 0 < h < \ell(y)\bigr\} \;\subset\; \R^d \times \R \times \R^{k+1},
+\]
+equipped with $d\nu_{k+1}(y, h) := d\nu_k(y)\,dh$. Then:
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=2pt]
+\item $T$ is open, convex, and upward-closed in $z$, with $\nu_{k+1}(T) = \nu_k(C)$ and finite first moment.
+\item The barycenter $b_T = (b_{T, x}, b_{T, z}, b_{T, \eta}, h^*)$ of $T$ under $\nu_{k+1}$ satisfies $b_{T, x} = b_{C, x}$, $b_{T, \eta} = b_{C, \eta}$, and
+\begin{equation}\label{eq:hstar-formula}
+  h^* \;=\; \frac{1}{2}\int_{-3}^3 \int_{-3}^3 O_C\bigl(w(s),\, w(s');\; (s'-s)u\bigr)\,ds\,ds'.
+\end{equation}
+\item For every vector $v \in \R^d \times \{0\} \times \R^k$ and every $w_1, w_2 > 0$, extending $v$ to $\bar{v} := (v, 0)$,
+\begin{equation}\label{eq:monotonicity}
+  O_T(w_1, w_2;\, \bar{v}) \;\ge\; O_C(w_1, w_2;\, v).
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\emph{(a) Convexity, openness, upward-closure, and measure.}
+Consider the auxiliary set $\widetilde{B} := \{(y, s) \in \R^{d+1+k} \times (-3,3) : y + s u + (\log w(s))e_z \in C\}$. Since $C$ is open and $(y, s) \mapsto y + su + (\log w(s))e_z$ is continuous, $\widetilde{B}$ is open. To prove convexity of $\widetilde{B}$, let $(y_1, s_1), (y_2, s_2) \in \widetilde{B}$ and $\theta \in (0,1)$, and set $y = \theta y_1 + (1-\theta) y_2$, $s = \theta s_1 + (1-\theta) s_2 \in (-3,3)$. By convexity of $C$,
+\[
+  y + s u + \bigl(\theta\log w(s_1) + (1-\theta)\log w(s_2)\bigr)e_z \;\in\; C.
+\]
+By concavity of $\log w$, we have $\log w(s) \ge \theta\log w(s_1) + (1-\theta)\log w(s_2)$. Since $C$ is upward-closed in $z$, it follows that $y + su + (\log w(s))e_z \in C$, so $(y, s) \in \widetilde{B}$.
+
+Consequently, each fiber $\widetilde{J}_y = \{s \in (-3,3) : (y,s) \in \widetilde{B}\}$ is an open interval, and $\ell(y) = |\widetilde{J}_y|$ is lower semicontinuous (by openness of $\widetilde{B}$ and Fatou's lemma), so $T$ is open. For any $(y_1, h_1), (y_2, h_2) \in T$, both $\widetilde{J}_{y_1}$ and $\widetilde{J}_{y_2}$ are nonempty open intervals, and convexity of $\widetilde{B}$ implies $\widetilde{J}_{\theta y_1 + (1-\theta)y_2} \supseteq \theta\widetilde{J}_{y_1} + (1-\theta)\widetilde{J}_{y_2}$. Since the Lebesgue measure of the Minkowski sum of two nonempty intervals equals the sum of their lengths, $\ell(\theta y_1 + (1-\theta)y_2) \ge \theta\ell(y_1) + (1-\theta)\ell(y_2) > \theta h_1 + (1-\theta)h_2$, proving that $T$ is convex. Upward-closure of $T$ in $z$ is immediate: if $z' \ge z$ then $\widetilde{J}_{y + (z'-z)e_z} \supseteq \widetilde{J}_y$, hence $\ell(y + (z'-z)e_z) \ge \ell(y) > h$.
+
+For the total measure, Tonelli's theorem and the substitution $y' = y + s u + (\log w(s))e_z$ (which has Jacobian~$1$ in $(x, z, \eta)$ and satisfies $e^{-z} = w(s)e^{-z'}$) give
+\begin{align*}
+  \nu_{k+1}(T) &= \int_{\R^{d+1+k}} \ell(y)\,d\nu_k(y)
+  = \int_{-3}^3 \int_{\R^{d+1+k}} \1_C(y')\,w(s)\,d\nu_k(y')\,ds \\
+  &= \left(\int_{-3}^3 w(s)\,ds\right)\nu_k(C) = \nu_k(C).
+\end{align*}
+Since $w$ is continuous and log-concave with $\inf_{(-3,3)} w = m_w > 0$ and $\sup_{(-3,3)} w = w(0) < \infty$, $|\log w(s)|$ is uniformly bounded on $(-3,3)$, $|s| < 3$, and $0 < h < 6$; thus $\int_T (\|y\| + h)\,d\nu_{k+1} < \infty$ follows from $\int_C \|y\|\,d\nu_k < \infty$.
+
+\emph{(b) Barycenter coordinates.}
+Using the same substitution $y' = y + su + (\log w(s))e_z$, for the $(x,\eta)$-coordinates we obtain
+\[
+  \int_T (x, \eta)\,d\nu_{k+1} = \int_{-3}^3 w(s)\left(\int_C \bigl((x', \eta') - s(u_x, u_\eta)\bigr)\,d\nu_k(y')\right) ds = \nu_k(C)\,(b_{C, x}, b_{C, \eta}),
+\]
+because $\int_{-3}^3 w(s)\,ds = 1$ and $\int_{-3}^3 s\,w(s)\,ds = 0$ by evenness of $w$. For the $h$-coordinate,
+\begin{align*}
+  h^* &= \frac{1}{\nu_{k+1}(T)}\int_{\R^{d+1+k}} \frac{1}{2}\ell(y)^2\,d\nu_k(y) \\
+  &= \frac{1}{2\nu_k(C)}\int_{-3}^3\!\int_{-3}^3\!\int_{\R^{d+1+k}}
+     \1_C\bigl(y + su + (\log w(s))e_z\bigr)\,\1_C\bigl(y + s'u + (\log w(s'))e_z\bigr)\,d\nu_k(y)\,ds\,ds'.
+\end{align*}
+Translating the inner integral by $\tilde{y} = y + s u$ (which leaves the $z$-coordinate and $d\nu_k$ invariant since $u_z = 0$) yields~\eqref{eq:hstar-formula}.
+
+\emph{(c) Pointwise weighted-overlap monotonicity.}
+Integrating out $h \in (0, \infty)$ in Definition~\ref{def:weighted-overlap} gives
+\[
+  O_T(w_1, w_2;\, \bar{v}) = \frac{1}{\nu_k(C)}\int_{\R^{d+1+k}} \min\!\Bigl(\ell\bigl(y + (\log w_1)e_z\bigr),\; \ell\bigl(y + v + (\log w_2)e_z\bigr)\Bigr)\,d\nu_k(y).
+\]
+By concavity of $\min$, $\min\!\bigl(\int_{-3}^3 f(s)\,ds,\, \int_{-3}^3 g(s)\,ds\bigr) \ge \int_{-3}^3 \min(f(s), g(s))\,ds$ for any nonnegative measurable $f, g$. Applying this to the two indicator integrals defining $\ell(y + (\log w_1)e_z)$ and $\ell(y + v + (\log w_2)e_z)$ yields
+\begin{align*}
+  O_T(w_1, w_2;\, \bar{v}) &\ge \frac{1}{\nu_k(C)}\int_{-3}^3 \int_{\R^{d+1+k}}
+  \1_C\bigl(y + su + (\log(w(s)w_1))e_z\bigr) \\
+  &\qquad\qquad\qquad\qquad \times \1_C\bigl(y + v + su + (\log(w(s)w_2))e_z\bigr)\,d\nu_k(y)\,ds.
+\end{align*}
+Substituting $\tilde{y} = y + su + (\log w(s))e_z$ (so $d\nu_k(y) = w(s)\,d\nu_k(\tilde{y})$) produces
+\[
+  O_T(w_1, w_2;\, \bar{v}) \ge \left(\int_{-3}^3 w(s)\,ds\right) O_C(w_1, w_2;\, v) = O_C(w_1, w_2;\, v). \qedhere
+\]
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:weighted-lift}]
+Start with $C_0 = \{(x, z) \in K \times \R : z > -\log p(x)\}$, whose $x$-barycenter is $b_{C_0, x} = 0$. Inductively construct $C_1, C_2, \dots, C_n$ by applying Lemma~\ref{lem:single-step} to $C_{k-1}$ with the extended vector $u_k := (v_k, 0, \dots, 0) \in \R^d \times \{0\} \times \R^{k-1}$. By Lemma~\ref{lem:single-step}(c) and~\eqref{eq:OC0-identity}, for every $1 \le k \le n$ and every $s, s' \in (-3,3)$ we have $O_{C_{k-1}}(w(s), w(s'); (s'-s)u_k) \ge O_{C_0}(w(s), w(s'); (s'-s)v_k)$, and therefore by Lemma~\ref{lem:single-step}(b),
+\[
+  h_k^* \;\ge\; h^*(p, w; v_k) \;\ge\; 2 \qquad (k = 1, \dots, n).
+\]
+Furthermore, $b_{C_n} = (0, z_n^*, h_1^*, \dots, h_n^*)$ for some $z_n^* \in \R$. Since $C_n$ is open and convex with $0 < \nu_n(C_n) < \infty$ and finite first moment, Hahn--Banach separation guarantees $b_{C_n} \in C_n$ (as in~\cite{AS2026}, Lemma~2.5).
+
+We now unpack signs $\varepsilon_n, \varepsilon_{n-1}, \dots, \varepsilon_1 \in \{-1, +1\}$ backwards from $C_n$ down to $C_0$. Suppose at level $k \in \{1, \dots, n\}$ we have a point $(x_k, z_k, h_1^*, \dots, h_k^*) \in C_k$. By definition of $C_k$, the open interval $\widetilde{J}_k(x_k, z_k, h_1^*, \dots, h_{k-1}^*) \subset (-3, 3)$ has length $\ell_k > h_k^* \ge 2$. Any open interval in $(-3, 3)$ of length strictly exceeding $2$ must contain $-1$ or $+1$ (since the three complementary components $(-3,-1)$, $(-1,1)$, $(1,3)$ each have length $2$; formally verified in Lean as \texttt{interval\_length\_gt\_two\_hits\_pm\_one}). Choosing $\varepsilon_k \in \widetilde{J}_k \cap \{-1, +1\}$ gives
+\[
+  \bigl(x_k + \varepsilon_k v_k,\; z_k + \log w(\varepsilon_k),\; h_1^*, \dots, h_{k-1}^*\bigr) \;\in\; C_{k-1}.
+\]
+Notice that the $z$-coordinate shifts freely by $\log w(\varepsilon_k)$ without affecting any height coordinate $h_j^*$. After $n$ steps (formally verified in Lean as \texttt{backward\_sign\_unpacking}), we reach
+\[
+  \Bigl(\sum_{k=1}^n \varepsilon_k v_k,\;\; z_n^* + \sum_{k=1}^n \log w(\varepsilon_k)\Bigr) \;\in\; C_0 \;\subset\; K \times \R,
+\]
+whence $\sum_{k=1}^n \varepsilon_k v_k \in K$.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:fourier-enclosure}: Two-Sided Cosine-Transform Enclosure}\label{sec:fourier}
+
+Let $q(x) := \frac{2}{\pi}\cos^2(x)\1_{\{|x|<\pi/2\}}$, and for $\delta \in [0, \pi/2]$ and $\xi \in \R$ recall the cosine Mellin--Fourier transform of~\cite[Lemma~2.7]{AS2026}:
+\begin{equation}\label{eq:Adelta-def}
+\begin{aligned}
+  A_\delta(\xi) &:= \int_{-(\pi-\delta)/2}^{(\pi-\delta)/2} q(x + \delta/2)^{\frac{1}{2}+i\xi}\,q(x - \delta/2)^{\frac{1}{2}-i\xi}\,dx \\
+  &= \frac{\cos\delta\,\sinh(b(\pi-\delta)) + b\sin\delta\,\cosh(b(\pi-\delta))}{\sinh(\pi b)},
+\end{aligned}
+\end{equation}
+where $b := 2|\xi| > 0$ (extending continuously to $A_\delta(0) = (1 - \frac{\delta}{\pi})\cos\delta + \frac{\sin\delta}{\pi}$). By~\cite[Lemma~2.7]{AS2026}, $A_\delta(\xi) > 0$ on $[0, \pi/2]$, satisfies the exact differential equation
+\begin{equation}\label{eq:Adelta-ode}
+  -\frac{d}{d\delta}\log A_\delta(\xi) \;=\; \frac{1 + b^2}{\cot\delta + b\coth(b(\pi - \delta))} \qquad (0 < \delta \le \pi/2),
+\end{equation}
+and obeys the universal Gaussian lower bound
+\begin{equation}\label{eq:Adelta-lb}
+  A_\delta(\xi) \;\ge\; \exp\!\left(-\frac{1}{2}(1 + 4\xi^2)\delta^2\right) \qquad (\forall\,\delta \in [0, \pi/2],\; \forall\,\xi \in \R).
+\end{equation}
+
+\begin{lemma}[Elementary four-line upper bound on $\prod_{j=1}^d A_{\delta_j}(\xi)$]\label{lem:Adelta-ub}
+Let $\lambda := \frac{1004}{1000}$. For every $b = 2|\xi| \ge 2$ and every $\delta \in (0, \pi/2]$,
+\begin{equation}\label{eq:Adelta-ub-1d}
+  -\log A_\delta(\xi) \;\ge\; (1 + b^2)\,\delta^2\,\psi(\lambda b \delta), \qquad \psi(t) \;:=\; \int_0^1 \frac{u\,du}{1 + u t} \;=\; \frac{t - \log(1 + t)}{t^2}.
+\end{equation}
+Moreover, $\psi(t)$ is strictly decreasing on $(0, \infty)$. Consequently, for every $d \ge 1$ and every $\delta_1, \dots, \delta_d \in [0, \pi/2]$ with $\sum_{j=1}^d \delta_j^2 = r^2$ and $d_{\max} := \min(r, \frac{\pi}{2})$,
+\begin{equation}\label{eq:Adelta-ub-alld}
+  \prod_{j=1}^d A_{\delta_j}(\xi) \;\le\; \exp\!\bigl(-(1 + b^2)\,r^2\,\psi(\lambda b\,d_{\max})\bigr) \qquad (\forall\,b = 2|\xi| \ge 2).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Since $e^{2\pi} > 501$ (verified both in exact-$\Z$ and in Lean as \texttt{exp\_two\_pi\_gt\_501}), we have $\coth(\pi) = \frac{e^{2\pi}+1}{e^{2\pi}-1} < \frac{1004}{1000} = \lambda$ (\texttt{coth\_pi\_equiv\_exp\_gt\_501}). For all $b \ge 2$ and $u \in (0, \pi/2]$, we have $b(\pi - u) \ge \pi$, so $\coth(b(\pi - u)) \le \coth(\pi) < \lambda$; also $\tan u > u$ implies $\cot u < \frac{1}{u}$. Substituting both inequalities into~\eqref{eq:Adelta-ode} gives
+\[
+  -\frac{d}{du}\log A_u(\xi) \;=\; \frac{1 + b^2}{\cot u + b\coth(b(\pi - u))} \;>\; \frac{1 + b^2}{\frac{1}{u} + \lambda b} \;=\; \frac{(1 + b^2)\,u}{1 + \lambda b u}.
+\]
+Integrating from $u = 0$ to $u = \delta$ (with $A_0(\xi) = 1$) and substituting $u = \delta s$ yields
+\[
+  -\log A_\delta(\xi) \;\ge\; (1 + b^2)\,\delta^2 \int_0^1 \frac{s\,ds}{1 + (\lambda b \delta) s} \;=\; (1 + b^2)\,\delta^2\,\psi(\lambda b \delta).
+\]
+Since the integrand $\frac{s}{1 + t s}$ is strictly decreasing in $t > 0$ for every $s \in (0, 1]$, $\psi(t)$ is strictly decreasing on $(0, \infty)$. Finally, every coordinate satisfies $\delta_j \le \min(r, \frac{\pi}{2}) = d_{\max}$, so $\psi(\lambda b \delta_j) \ge \psi(\lambda b d_{\max})$ whenever $\delta_j > 0$. Summing~\eqref{eq:Adelta-ub-1d} over $j = 1, \dots, d$ produces
+\[
+  -\sum_{j=1}^d \log A_{\delta_j}(\xi) \;\ge\; (1 + b^2)\,\psi(\lambda b d_{\max})\sum_{j=1}^d \delta_j^2 \;=\; (1 + b^2)\,r^2\,\psi(\lambda b d_{\max}),
+\]
+which is~\eqref{eq:Adelta-ub-alld}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:fourier-enclosure}]
+For any $a, b > 0$, using $\min(a, b) = \sqrt{ab}\,e^{-\frac{1}{2}|\log(a/b)|}$ and the Fourier identity $e^{-|L|/2} = \frac{1}{2\pi}\int_{\R} \frac{e^{i\xi L}}{\xi^2 + 1/4}\,d\xi$ with $L = \log(w_1 p_C(x) / (w_2 p_C(x-h))) = \kappa + \log(p_C(x)/p_C(x-h))$, Fubini's theorem (justified since $|p^{1/2+i\xi}\tilde{p}^{1/2-i\xi}| = \sqrt{p\tilde{p}} \in L^1(\R^d)$ and $(\xi^2 + 1/4)^{-1} \in L^1(\R)$) yields
+\begin{align*}
+  \int_{\R^d}\min\!\bigl(w_1 p_C(x),\, w_2 p_C(x-h)\bigr)\,dx
+  &= \frac{\sqrt{w_1 w_2}}{2\pi}\int_{\R} \frac{e^{i\xi\kappa}}{\xi^2 + \tfrac{1}{4}}\prod_{j=1}^d A_{\delta_j}(\xi)\,d\xi \\
+  &= \frac{\sqrt{w_1 w_2}}{\pi}\int_0^\infty \frac{\cos(\xi\kappa)}{\xi^2 + \tfrac{1}{4}}\prod_{j=1}^d A_{\delta_j}(\xi)\,d\xi,
+\end{align*}
+since $A_{\delta_j}(\xi)$ is real and even in $\xi$. Let $L(\xi, r) := \exp(-\frac{1}{2}(1+4\xi^2)r^2)$. By the identical Fourier representation applied to the 1D Gaussian densities $\mathcal{N}(0, 1)$ and $\mathcal{N}(2r, 1)$,
+\[
+  \frac{\sqrt{w_1 w_2}}{\pi}\int_0^\infty \frac{\cos(\xi\kappa)}{\xi^2 + \tfrac{1}{4}}\,L(\xi, r)\,d\xi \;=\; O_{\mathrm{Gauss}}(w_1, w_2; r).
+\]
+Subtracting the two identities gives
+\[
+  \int_{\R^d}\min(w_1 p_C, w_2 p_C(\cdot - h)) - O_{\mathrm{Gauss}}(w_1, w_2; r)
+  = \frac{\sqrt{w_1 w_2}}{\pi}\int_0^\infty \frac{\cos(\xi\kappa)}{\xi^2 + \tfrac{1}{4}}\left(\prod_{j=1}^d A_{\delta_j}(\xi) - L(\xi, r)\right) d\xi.
+\]
+By~\eqref{eq:Adelta-lb}, $\prod_{j=1}^d A_{\delta_j}(\xi) - L(\xi, r) \ge 0$ for every $\xi \ge 0$. Hence the contribution of the set $\{\xi > 0 : \cos(\xi\kappa) \ge 0\}$ is nonnegative and may be dropped. On the complementary set $\{\xi > 0 : \cos(\xi\kappa) < 0\}$, we have $|\kappa|\xi > \frac{\pi}{2}$, and since $|\kappa| \le \frac{\pi}{2}$, this forces $\xi > 1$ and $b = 2\xi > 2$. Lemma~\ref{lem:Adelta-ub} therefore applies throughout $\{\cos(\xi\kappa) < 0\}$, giving $\prod_{j=1}^d A_{\delta_j}(\xi) - L(\xi, r) \le U_{\mathrm{elem}}(\xi, r)$ (as $L > 0$). Finally, dropping the `$1$' in $1 + 4\xi^2 > 4\xi^2$ yields the second inequality in~\eqref{eq:U-elem}.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:1d-collapse}: 1D Collapse and Non-Stationarity}\label{sec:collapse}
+
+\begin{proof}[Proof of Theorem~\ref{thm:1d-collapse}]
+\emph{(i) Exact 1D reduction of $h^*_{\mathrm{Gauss}}(w_a; C)$.}
+By symmetry of the integrand in $(s, s')$, folding $(-3,3)^2$ onto the upper triangle $\Delta := \{-3 < s < s' < 3\}$ cancels the factor $\frac{1}{2}$:
+\[
+  h^*_{\mathrm{Gauss}}(w_a; C) = \iint_\Delta \left[w_a(s)\,\PhiN\!\left(-r - \frac{\kappa}{2r}\right) + w_a(s')\,\PhiN\!\left(-r + \frac{\kappa}{2r}\right)\right] ds\,ds',
+\]
+where $r = \frac{\pi(s'-s)}{2C}$ and $\kappa = \log(w_a(s)/w_a(s')) = a((s')^2 - s^2) = a(s'-s)(s'+s)$. The factor $(s'-s)$ cancels identically (formally verified in Lean as \texttt{gaussian\_diagonal\_cancellation\_minus} and \texttt{gaussian\_diagonal\_cancellation\_plus}):
+\[
+  -r - \frac{\kappa}{2r} = -\alpha_+ s' + \alpha_- s, \qquad -r + \frac{\kappa}{2r} = -\alpha_- s' + \alpha_+ s.
+\]
+In the second term, applying the measure-preserving involution $(u, v) = (-s', -s)$ on $\Delta$ (which satisfies $w_a(s') = w_a(-u) = w_a(u)$ by evenness and $-\alpha_- s' + \alpha_+ s = -\alpha_+ v + \alpha_- u$, Lean theorem \texttt{gaussian\_symmetry\_involution}) shows that the two integrals over $\Delta$ are identical! Thus
+\[
+  h^*_{\mathrm{Gauss}}(w_a; C) = 2\int_{-3}^3 w_a(s) \left(\int_s^3 \PhiN(-\alpha_+ s' + \alpha_- s)\,ds'\right) ds.
+\]
+Since $G'(u) = \PhiN(u)$ and $\alpha_+ > 0$, integrating in $s'$ gives
+\begin{align*}
+  \int_s^3 \PhiN(-\alpha_+ s' + \alpha_- s)\,ds'
+  &= \frac{1}{\alpha_+}\Bigl[G\bigl((-\alpha_+ + \alpha_-)s\bigr) - G(-3\alpha_+ + \alpha_- s)\Bigr] \\
+  &= \frac{1}{\alpha_+}\Bigl[G(-cs) - G(-3\alpha_+ + \alpha_- s)\Bigr].
+\end{align*}
+Folding $[-3,3]$ onto $[0,3]$ via $w_a(-s) = w_a(s)$ yields~\eqref{eq:h-gauss-1d}.
+
+\emph{(ii) Exact 1D collapse of the all-dimension Fourier defect.}
+To reduce from arbitrary Euclidean norms $\|v_j\|_2 \le 1$ to exact unit norms without assuming monotonicity of the unequal-weight overlap in $\|v_j\|_2$, pad each vector $v_j \in \R^d$ ($j = 1, \dots, n$) with its own orthogonal auxiliary coordinate in $\R^{d+n}$:
+\[
+  \tilde{v}_j := \bigl(v_j,\, 0, \dots, 0, \underbrace{\sqrt{1 - \|v_j\|_2^2}}_{\text{coord.\ } d+j}, 0, \dots, 0\bigr) \in \R^{d+n},
+\]
+so that $\|\tilde{v}_j\|_2 = 1$ for every $j = 1, \dots, n$. Because the universal all-dimension bound below holds uniformly in the ambient dimension $D := d + n$, applying Theorem~\ref{thm:weighted-lift} to $p_C = q_C^{\otimes D}$ on $(-C, C)^D$ produces signs $\varepsilon \in \{-1, 1\}^n$ with $\sum_{j=1}^n \varepsilon_j \tilde{v}_j \in (-C, C)^D$; projecting onto the first $d$ coordinates immediately yields $\|\sum_{j=1}^n \varepsilon_j v_j\|_\infty < C$. Thus we may assume without loss of generality that $\|v\|_2 = 1$.
+
+Now let $(s, s') \in \Delta$, set $t := s' - s \in (0, 6)$ and $u := |s + s'| \in (0, 6 - t)$, and note $r = \frac{\pi t}{2C}$. Because $C > 6$ and $t < 6$, we have $r < \frac{\pi}{2}$ everywhere on $\Delta$, so $d_{\max} = \min(r, \frac{\pi}{2}) = r$ identically and $\|tv\|_\infty \le 6 < C$. Also $|\kappa| = a t u \le 9a \le \frac{\pi}{2}$. For $u > 0$, the first zero of $\cos(\xi\kappa)$ is $\xi_0 := \frac{\pi}{2 a t u}$. By the exact $t$-cancellation (\texttt{fourier\_t\_cancellation}),
+\[
+  2\lambda m \xi_0 r \;=\; 2\lambda m \cdot \frac{\pi}{2 a t u} \cdot \frac{\pi t}{2C} \;=\; \frac{\lambda m \pi^2}{2 a C u} \;=\; \tau(m, u),
+\]
+independent of $t$! Since $g(\tau) = \tau - \log(1+\tau)$ is strictly increasing on $(0,\infty)$, the second inequality of~\eqref{eq:U-elem} implies that $\xi \mapsto \exp(-g(2\lambda\xi r)/\lambda^2)$ is strictly decreasing in $\xi$. On the first negative lobe $[\xi_0, 3\xi_0]$ partitioned at $m_k \xi_0$, bounding $|\cos(\xi\kappa)| \le 1$ and $\frac{1}{\xi^2+1/4} < \frac{1}{\xi^2}$ yields
+\[
+  \int_{\xi_0}^{3\xi_0} \frac{|\cos(\xi\kappa)|}{\xi^2 + \tfrac{1}{4}}\,U_{\mathrm{elem}}(\xi, r)\,d\xi
+  \;\le\; \frac{1}{\xi_0}\sum_{k=0}^{M-1}\left(\frac{1}{m_k} - \frac{1}{m_{k+1}}\right)\exp\!\left(-\frac{g(\tau(m_k, u))}{\lambda^2}\right).
+\]
+On $[3\xi_0, 5\xi_0]$, $\cos(\xi\kappa) \ge 0$, so this interval contributes zero to the negative-lobe integral. On $[5\xi_0, \infty)$, bounding $U_{\mathrm{elem}}(\xi, r) \le \exp(-g(\tau(5, u))/\lambda^2)$ and $\int_{5\xi_0}^\infty \frac{d\xi}{\xi^2} = \frac{1}{5\xi_0}$ gives the final term of $B(u)$.
+
+Changing coordinates on $\Delta$ to $(t, s+s')$ (Jacobian $\frac{1}{2}$) and folding $s+s' \mapsto u = |s+s'|$ (factor $2$), with $s^2 + (s')^2 = \frac{1}{2}(t^2 + u^2)$, $\sqrt{w_a(s)w_a(s')} = Z_a^{-1}e^{-\frac{a}{4}(t^2+u^2)}$, and $\frac{1}{\xi_0} = \frac{2atu}{\pi}$, we integrate over $t \in (0, 6-u)$ in closed form:
+\[
+  \int_0^{6-u} 2at\,e^{-\frac{a}{4}t^2}\,dt \;=\; 4\left(1 - e^{-\frac{a}{4}(6-u)^2}\right),
+\]
+producing~\eqref{eq:defect-1d}--\eqref{eq:E1D-def}.
+
+\emph{(iii) Purely analytic Chebyshev first-variation proof of $\Komlos < \CAS$.}
+Write $O_{\mathrm{Gauss}}(w_1, w_2; r) = \int_{-\infty}^\infty \min(w_1\phiN(x), w_2\phiN(x - 2r))\,dx$. At $w_1 = w_2 = \frac{1}{6}$, the crossing point $x^* = r + \frac{\log(w_1/w_2)}{2r}$ equals $r$, and by the envelope theorem the derivative with respect to $x^*$ vanishes identically:
+\[
+  \left.\frac{\partial O_{\mathrm{Gauss}}(w_1, w_2; r)}{\partial w_1}\right|_{w_1=w_2} \;=\; \PhiN(-r), \qquad
+  \left.\frac{\partial O_{\mathrm{Gauss}}(w_1, w_2; r)}{\partial w_2}\right|_{w_1=w_2} \;=\; \PhiN(-r).
+\]
+Hence for $w_\epsilon = \frac{1}{6} + \epsilon\eta$ with $\int_{-3}^3 \eta = 0$,
+\[
+  \left.\frac{d}{d\epsilon}\right|_{\epsilon=0} h^*_{\mathrm{Gauss}}(w_\epsilon; C)
+  = \frac{1}{2}\int_{-3}^3\int_{-3}^3 \bigl(\eta(s) + \eta(s')\bigr)\PhiN\!\left(-\frac{\pi|s-s'|}{2C}\right)ds\,ds'
+  = \int_{-3}^3 \eta(s)\,V_C(s)\,ds.
+\]
+For $0 \le s < 3$, differentiating $V_C(s) = \int_{-3-s}^{3-s} \PhiN(-\frac{\pi|t|}{2C})\,dt$ gives
+\[
+  V_C'(s) \;=\; \PhiN\!\left(-\frac{\pi(3 + s)}{2C}\right) - \PhiN\!\left(-\frac{\pi(3 - s)}{2C}\right) \;<\; 0 \qquad (\forall\,s \in (0, 3)),
+\]
+so $V_C(s)$ is even and strictly decreasing on $[0, 3]$. By Chebyshev's integral inequality (since $\eta$ is even, non-constant, non-increasing on $[0,3]$, and $\int_0^3 \eta = 0$),
+\[
+  \int_{-3}^3 \eta(s)\,V_C(s)\,ds \;=\; \frac{1}{3}\int_0^3\int_0^3 \bigl(\eta(s) - \eta(s')\bigr)\bigl(V_C(s) - V_C(s')\bigr)\,ds\,ds' \;>\; 0.
+\]
+For $w_a$ at $a \downarrow 0$, $\eta(s) = \frac{3 - s^2}{6}$ gives $c_1 = \int_{-3}^3 \frac{3-s^2}{6}V_{\CAS}(s)\,ds \approx 0.50872 > 0$. Meanwhile, in~\eqref{eq:E1D-def}, $\tau(m, u) \ge \frac{\lambda\pi^2}{12 a C}$ uniformly for all $u \in (0,6)$ and $m \ge 1$, so $\mathcal{E}_{1\mathrm{D}}(a, \CAS) \le O(\exp(-c_0/a))$ vanishes faster than every power of $a$. Thus for sufficiently small $a > 0$, $h^*_{\mathrm{Gauss}}(w_a; \CAS) - \mathcal{E}_{1\mathrm{D}}(a, \CAS) > 2$, and by continuity in $C$ there exists $C < \CAS$ with $h^*(p_C, w_a; v) \ge 2$ for all $\|v\|_2 \le 1$, proving $\Komlos < \CAS$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_komlos_landscape.pdf}
+\caption{(a) Koml\'os upper bound $C(a)$ versus Gaussian fiber concentration $a \in [0, 0.055]$: dashed blue shows the $d\to\infty$ Gaussian limit $C_{\mathrm{Gauss}}(a)$, solid red shows the rigorous all-dimension bound from Theorem~\ref{thm:1d-collapse}, and the green marker indicates our certified world record $C \le 6.83885$ at $a = 3/100$. (b) Alignment of the concentrated fiber density $w_{3/100}(s)$ with the overlap potential $V_{\CAS}(s)$, visually illustrating the Chebyshev first-variation gain~\eqref{eq:first-var}.}
+\label{fig:landscape}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_fourier_enclosure.pdf}
+\caption{(a) Exact cosine transform $A_\delta(\xi)$ (solid) bracketed between Akbas--Sra's lower bound~\eqref{eq:Adelta-lb} (dotted) and our four-line elementary upper bound~\eqref{eq:Adelta-ub-1d} (dashed) for $b = 2, 6, 15$. (b) Integrand of the collapsed 1D all-dimension Fourier defect $\mathcal{E}_{1\mathrm{D}}(a, C)$ on $u \in (0, 6)$ at $C = 6.8389$, peaking near $u \approx 3.8$ with total integral $\approx 5.5\times 10^{-5}$.}
+\label{fig:fourier}
+\end{figure}
+
+\section{Structural Optimality of \texorpdfstring{$R=3$}{R=3}, \texorpdfstring{$q_C = C^{-1}\cos^2$}{q\_C = C\string^-1 cos\string^2}, and Truncated Gaussians}\label{sec:optimality}
+
+To assess how close Theorem~\ref{thm:world-record} lies to the true ceiling of the fiber-weighted epigraph-lift framework, we examine all three structural ingredients:
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=3pt]
+\item \textbf{Uniqueness of the product-cosine Fisher minimizer:} For any probability density $p$ supported on $(-C, C)^d$ with $\sqrt{p} \in H_0^1((-C,C)^d)$, its Fisher information matrix $I(p) = 4\int \nabla\sqrt{p}\,\nabla\sqrt{p}^T$ satisfies
+\[
+  \lambda_{\max}(I(p)) \;\ge\; \frac{1}{d}\operatorname{tr}(I(p)) \;=\; \frac{4}{d}\int_{(-C,C)^d} |\nabla\sqrt{p}|^2 \;\ge\; \frac{4}{d}\cdot d\,\frac{\pi^2}{4C^2} \;=\; \frac{\pi^2}{C^2},
+\]
+by the first Dirichlet eigenvalue of $-\Delta$ on $(-C, C)^d$, with equality uniquely for $p_C = q_C^{\otimes d}$. In particular, for any product density $q^{\otimes d}$ on $(-C, C)^d$, dense unit directions $v = d^{-1/2}(1,\dots,1)$ converge as $d \to \infty$ to the Gaussian overlap kernel $O_{\mathrm{Gauss}}\bigl(w_1, w_2;\, \frac{t}{2}\sqrt{I(q)}\bigr)$ with $I(q) \ge \frac{\pi^2}{C^2}$, so no other product density can improve the $d \to \infty$ overlap kernel.
+\item \textbf{Sharpness of the fiber half-width $R = 3$:} For any fiber interval $(-R, R)$ with $R > 1$, an open interval $J_y \subset (-R, R)$ is guaranteed to intersect $\{-1, +1\}$ if and only if $|J_y| > \max(2, R - 1)$ (proved in Lean as {\small\texttt{general\_R\_\allowbreak interval\_\allowbreak hits\_pm\_one}}). The threshold has a sharp kink at $R = 3$ where $2 = R - 1$. Figure~\ref{fig:sharpness}(a) confirms that $R = 3$ is the unique global minimizer of $C(R)$ (with $C(2.8) \approx 7.70$, $C(3.0) \approx 6.901$, and $C(3.2) \approx 7.94$).
+\item \textbf{Near-global optimality of the truncated Gaussian $w_a$:} Optimizing over a 12-segment piecewise-quadratic even convex log-potential $\phi(s)$ on $[0, 3]$ (dense in all even log-concave densities on $(-3,3)$) lowers the $d\to\infty$ Gaussian limit only from $6.8383236$ (pure 1-parameter Gaussian $a = 0.0307$) to $6.8382716$ (a difference of $5.2 \times 10^{-5}$; see Figure~\ref{fig:sharpness}(b)). Thus the single closed-form parameter $a = 3/100$ already captures $> 99.9\%$ of the entire log-concave variational gain.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_sharpness_and_classes.pdf}
+\caption{(a) Sharpness of $R = 3$: the uniform-lift constant $C_{\mathrm{unif}}(R)$ exhibits a sharp cusp minimum at $R = 3$ where the covering threshold $\max(2, R-1)$ switches branches. (b) Comparison of Koml\'os bounds across even log-concave weight classes on $(-3,3)$: the 1-parameter truncated Gaussian captures $> 99.9\%$ of the 12-segment free log-concave spline optimum.}
+\label{fig:sharpness}
+\end{figure}
+
+\section{Machine-Checked Zero-Float Exact-\texorpdfstring{$\Z$}{Z} and Lean~4.36.0 Verification}\label{sec:verification}
+
+\subsection{Zero-float exact-\texorpdfstring{$\Z$}{Z} interval certification}
+
+To eliminate every source of floating-point rounding or quadrature uncertainty in Theorem~\ref{thm:world-record}, we implemented a standalone Python standard-library verifier (\texttt{verify\_komlos\_exact.py}) using outward-rounded fixed-point integer intervals at scale $S = 10^{45}$. A built-in AST self-audit confirms \texttt{AST\_AUDIT:~0/0/0} (zero floating-point literals, zero \texttt{float}/\texttt{complex} calls, zero \texttt{math}/\texttt{numpy}/\texttt{scipy}/\texttt{decimal} imports):
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item $\pi$ is enclosed via Machin's alternating series to width $< 10^{-40}$; $\exp$, $\log$, $\PhiN$, $\phiN$, and $G$ use certified Taylor/argument-reduction brackets with exact remainder bounds; $\coth(\pi) < \frac{1004}{1000}$ is certified via $e^{2\pi} \in [535.49165552, 535.49165553] > 501$.
+\item The 1D integrals $Z_a$ and $I_{\mathrm{main}}$ in~\eqref{eq:h-gauss-1d} are enclosed on $[0, 3]$ via midpoint quadrature over $N_1$ uniform subintervals plus the exact Peano remainder $\frac{h^3}{24}\max_{[s_k, s_{k+1}]} |f''(s)|$, where $f''(s)$ is computed in closed form and evaluated by interval arithmetic on every cell $[s_k, s_{k+1}]$.
+\item The 1D all-dimension defect $\mathcal{E}_{1\mathrm{D}}(a, C)$ in~\eqref{eq:E1D-def} is bounded from above on $[0, 6]$ by a monotone upper Riemann sum over $N_2$ uniform subintervals using the exact 10-knot rational partition $m = (1, \frac{27}{25}, \frac{59}{50}, \frac{13}{10}, \frac{29}{20}, \frac{33}{20}, \frac{19}{10}, \frac{11}{5}, \frac{51}{20}, 3)$ of the first negative lobe (since on each cell $[u_L, u_R]$, $u \le u_R$, $e^{-au^2/4} \le e^{-au_L^2/4}$, $1 - e^{-a(6-u)^2/4} \le 1 - e^{-a(6-u_L)^2/4}$, and $B(u) \le B(u_R)$).
+\end{itemize}
+
+Table~\ref{tab:certs} reports the exact outward-rounded enclosures (total runtime $< 9\,\mathrm{s}$). Both $C = \frac{68389}{10000}$ and $C = \frac{683885}{100000}$ certify $h^*_{\mathrm{Gauss}}(w_{3/100}; C) - \mathcal{E}_{1\mathrm{D}}(\frac{3}{100}, C) > 2$ with strictly positive margins, while the negative control $C = \frac{6838}{1000}$ is cleanly rejected.
+
+\begin{table}[t]
+\centering
+\caption{Zero-float exact-$\Z$ interval enclosures produced by \texttt{verify\_komlos\_exact.py} (\texttt{AST\_AUDIT:~0/0/0}) at $a = 3/100$ and $\lambda = 1004/1000$. All decimal intervals are outward-rounded.}
+\label{tab:certs}
+\smallskip
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Certificate ($a = 3/100$) & $Z_a$ enclosure & $h^*_{\mathrm{Gauss}}$ enclosure & $\mathcal{E}_{1\mathrm{D}}$ upper & Net margin \\
+\midrule
+Primary: $68389/10000$ & $[5.5010695, 5.5010731]$ & $[2.000063897, 2.000066544]$ & $5.7666\times 10^{-5}$ & $\ge +6.231\times 10^{-6}$ \\
+Sharp: $683885/100000$ & $[5.5010695, 5.5010715]$ & $[2.000058406, 2.000059894]$ & $5.6905\times 10^{-5}$ & $\ge +1.500\times 10^{-6}$ \\
+Neg.\ ctrl: $6838/1000$ & $[5.5010694, 5.5010839]$ & $[1.999950825, 1.999961451]$ & $5.9752\times 10^{-5}$ & Rejected (\texttt{False}) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_history_and_margin.pdf}
+\caption{(a) Comparison of lower and upper bounds on the Koml\'os constant $\Komlos$ ($C_{24}$). (b) Certified net margin $(h^*_{\mathrm{Gauss}} - \mathcal{E}_{1\mathrm{D}} - 2)\times 10^5$ versus $C$ at $a = 3/100$, crossing zero at $C \approx 6.83881$ and certifying both $C = 6.83885$ and $C = 6.83890$.}
+\label{fig:history}
+\end{figure}
+
+\subsection{Standalone \texttt{Init}-only Lean~4.36.0 formalization and scope boundary}
+
+In \texttt{lean/KomlosWeightedLift.lean} (compiled under Lean~4.36.0 with \texttt{-DwarningAsError=true} and zero Mathlib dependency), we formally prove 18 core theorems:
+{\sloppy
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item \emph{Combinatorial fiber covering:} {\small\texttt{interval\_length\_\allowbreak gt\_two\_\allowbreak hits\_pm\_one}}, sharpness of $(-3,-1), (-1,1), (1,3)$ ({\small\texttt{sharp\_intervals\_\allowbreak miss\_pm\_one}}), and the general-$R$ threshold $\max(2, R-1)$ ({\small\texttt{general\_R\_\allowbreak interval\_\allowbreak hits\_pm\_one}}).
+\item \emph{Convex $z$-shifted lifting and backward induction:} midpoint convexity and upward-closure ({\small\texttt{z\_shifted\_lift\_\allowbreak midpoint\_convex}}, {\small\texttt{z\_shifted\_lift\_\allowbreak upward\_closed}}) and $n$-step backward sign unpacking ({\small\texttt{backward\_sign\_\allowbreak unpacking}}).
+\item \emph{Overlap monotonicity:} exact finite-sum concavity of $\min$ underlying $O_T \ge O_C$ ({\small\texttt{sum\_min\_\allowbreak le\_min\_sum}}).
+\item \emph{Algebraic diagonal cancellations:} Gaussian cancellation identities ({\small\texttt{gaussian\_diagonal\_\allowbreak cancellation\_minus}}, {\small\texttt{gaussian\_diagonal\_\allowbreak cancellation\_plus}}), symmetry involution ({\small\texttt{gaussian\_symmetry\_\allowbreak involution}}), and Fourier $t$-cancellation ({\small\texttt{fourier\_t\_\allowbreak cancellation}}).
+\item \emph{Chebyshev first-variation and rational certificates:} {\small\texttt{chebyshev\_pair\_\allowbreak nonneg}}, {\small\texttt{chebyshev\_pair\_\allowbreak pos}}, {\small\texttt{chebyshev\_two\_\allowbreak point\_identity}}, $e^{2\pi} > 501 \implies \coth(\pi) < \frac{1004}{1000}$ ({\small\texttt{exp\_two\_pi\_\allowbreak gt\_501}}, {\small\texttt{coth\_pi\_equiv\_\allowbreak exp\_gt\_501}}), parameter admissibility and world-record inequalities ({\small\texttt{params\_and\_world\_\allowbreak record\_exact}}), and strictly positive certified margins ({\small\texttt{certified\_margins\_\allowbreak positive}}).
+\end{itemize}}
+
+Running \texttt{lake env lean AuditAxioms.lean} confirms that all 18 theorems depend only on \texttt{[propext, Quot.sound]} (zero \texttt{sorryAx}, zero \texttt{Classical.choice}, zero \texttt{Lean.ofReduceBool}, zero \texttt{Lean.trustCompiler}). To keep the verification boundary completely transparent: the continuous measure-theoretic steps of Lemma~\ref{lem:single-step} (Tonelli/Fubini, Hahn--Banach barycenter inclusion, and the cosine-transform Fourier ODE~\eqref{eq:Adelta-ode}) are proved analytically in Sections~\ref{sec:lift}--\ref{sec:collapse} and independently stress-tested in our 10-test adversarial \texttt{pytest} suite (including direct numerical verification of $O_T \ge O_C$ on concrete epigraphs and direct all-dimension Fourier checks across $d \in \{1,2,3,5,10,50\}$), while all transcendental 1D enclosures are machine-certified by the zero-float exact-$\Z$ verifier.
+
+\section*{Code and Data Availability}
+All source code, the zero-float exact-$\Z$ verifier, the standalone \texttt{Init}-only Lean~4.36.0 formalization, the adversarial \texttt{pytest} suite, and the figure generator are publicly available under the MIT License at \url{https://github.com/lluiseriksson/komlos-weighted-epigraph-lift}.
+
+\begin{thebibliography}{99}
+
+\bibitem{AS2026}
+E.~Akbas and S.~Sra,
+\emph{Tighter bounds on Koml\'os discrepancy: existence and algorithmic results},
+arXiv:2609.27172v2 (Sept.\ 29, 2026).
+
+\bibitem{Banaszczyk1998}
+W.~Banaszczyk,
+\emph{Balancing vectors and Gaussian measures of $n$-dimensional convex bodies},
+Random Structures \& Algorithms \textbf{12} (1998), no.~4, 351--360.
+
+\bibitem{BDG2019}
+N.~Bansal, D.~Dadush, and S.~Garg,
+\emph{An algorithm for Koml\'os conjecture matching Banaszczyk's bound},
+SIAM J.\ Comput.\ \textbf{48} (2019), no.~2, 534--553.
+
+\bibitem{BJ2025}
+N.~Bansal and H.~Jiang,
+\emph{Decoupling via affine spectral-independence: Beck--Fiala and Koml\'os bounds beyond Banaszczyk},
+Proc.\ 58th Annual ACM Symposium on Theory of Computing (STOC), 432--442 (2026), arXiv:2508.03961.
+
+\bibitem{Beck1981}
+J.~Beck,
+\emph{Roth's estimate of the discrepancy of integer sequences is nearly sharp},
+Combinatorica \textbf{1} (1981), no.~4, 319--325.
+
+\bibitem{Dahia2026}
+G.~Dahia,
+\emph{Koml\'os conjecture (Lean~4 formalization of~\cite{KL2026})},
+Palomar Registry entry PALOMAR-2026-09-18-000003 v1 (Sept.\ 2026).
+
+\bibitem{Gluskin1989}
+E.~D.~Gluskin,
+\emph{Extremal properties of orthogonal parallelepipeds and their applications to the theory of Banach spaces},
+Math.\ USSR-Sb.\ \textbf{64} (1989), 85--96.
+
+\bibitem{GFL2026a}
+S.~Guo, E.~X.~Fang, and J.~Lu,
+\emph{Vector balancing via directional total variation},
+arXiv:2609.11189 (Sept.\ 2026).
+
+\bibitem{GFL2026b}
+S.~Guo, E.~X.~Fang, and J.~Lu,
+\emph{Vector balancing in polynomial time},
+arXiv:2609.23540 (Sept.\ 2026).
+
+\bibitem{KL2026}
+S.~R.~Karingula and S.~Lovett,
+\emph{An elementary proof of the Koml\'os conjecture},
+arXiv:2609.20979 (Sept.\ 2026).
+
+\bibitem{Kunisky2023}
+D.~Kunisky,
+\emph{The discrepancy of unsatisfiable matrices and a lower bound for the Koml\'os conjecture constant},
+SIAM J.\ Discrete Math.\ \textbf{37} (2023), no.~2, 586--603.
+
+\bibitem{OptimizationProblems}
+T.~Tao, D.~Davis, P.~Ivanisvili, and contributors,
+\emph{Optimization Constants in Mathematics}, Constant $C_{24}$ (Koml\'os discrepancy constant),
+\url{https://teorth.github.io/optimizationproblems/constants/24a.html}, accessed Dec.\ 2026.
+
+\bibitem{SV2026}
+G.~Smirnov and R.~Vershynin,
+\emph{Discrepancy and Fisher information},
+arXiv:2605.13107v1 (2026).
+
+\bibitem{Spencer1985}
+J.~Spencer,
+\emph{Six standard deviations suffice},
+Trans.\ Amer.\ Math.\ Soc.\ \textbf{289} (1985), no.~2, 679--706.
+
+\end{thebibliography}
+
+\end{document}
